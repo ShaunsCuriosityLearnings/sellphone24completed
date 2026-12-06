@@ -497,6 +497,55 @@ async function processSheetRow(row) {
   const rawItem = String(row.item || "").trim();
   const imei = String(row.imei || "").replace(/\s+/g, "").trim();
   const sellingPrice = Number(String(row.sellingPrice ?? "").replace(/[^\d.]/g, ""));
+  const shouldLaunch = row.launch !== false;
+
+  if (!shouldLaunch) {
+    if (!imei && !srNo) {
+      throw new Error("Missing IMEI or Sr. No. to unpublish");
+    }
+
+    const matchQuery = imei
+      ? { $or: [{ "inventoryUnits.imei": imei }, { "inventoryUnits.serialNumber": imei }] }
+      : { "inventoryUnits.srNo": srNo };
+
+    const existing = await BuyProduct.findOne(matchQuery).select("+inventoryUnits.serialNumber +inventoryUnits.imei");
+    if (!existing) {
+      return {
+        action: "not_found_already_hidden",
+        title: rawItem || imei,
+        brand: "N/A",
+        category: "N/A",
+        stock: 0,
+        published: false,
+      };
+    }
+
+    const unit = existing.inventoryUnits.find(
+      (u) => (imei && (u.imei === imei || u.serialNumber === imei)) || (srNo && u.srNo === srNo)
+    );
+    if (unit) {
+      unit.status = "reserved";
+    }
+
+    const inStockCount = existing.inventoryUnits.filter((u) => u.status === "in_stock").length;
+    existing.stock = inStockCount;
+    if (inStockCount === 0) {
+      existing.status = "draft";
+      existing.isAvailable = false;
+    }
+
+    await existing.save();
+    return {
+      action: "unpublished_unit",
+      productId: existing._id,
+      slug: existing.slug,
+      title: existing.title,
+      brand: existing.brand,
+      category: existing.category,
+      stock: existing.stock,
+      published: existing.status === "published",
+    };
+  }
 
   if (!rawItem) throw new Error("Missing Item name");
   if (!imei) throw new Error("Missing IMEI");
@@ -561,7 +610,11 @@ async function processSheetRow(row) {
       }
       if (dateAdded) unit.dateAdded = dateAdded;
       unit.storage = parsed.selectedStorage;
+      unit.status = "in_stock";
     }
+
+    const inStockCount = existingByImei.inventoryUnits.filter((u) => u.status === "in_stock").length;
+    existingByImei.stock = inStockCount || existingByImei.inventoryUnits.length;
 
     await existingByImei.save();
     return {

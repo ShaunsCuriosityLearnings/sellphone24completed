@@ -63,9 +63,9 @@ function handleSheetEdit(e) {
 
   if (!isLaunchCol && !isDataCol) return;
 
-  // Trigger sync if Launch was just checked OR if a data column was edited on an already-launched row
+  // Trigger sync when Launch is checked/unchecked OR when a data column is edited on a launched row
   const isLaunched = sheet.getRange(row, colMap.launch).getValue() === true;
-  if (!isLaunched) return;
+  if (!isLaunchCol && !isLaunched) return;
 
   syncSingleRow(sheet, row, colMap);
 }
@@ -227,6 +227,11 @@ function syncSingleRow(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
     const firstResult = Array.isArray(body.results) ? body.results[0] : null;
 
     if (code >= 200 && code < 300 && body.success && firstResult && firstResult.ok) {
+      if (payload.launch === false) {
+        const msg = `⏸️ Unpublished (Hidden) | Stock: ${firstResult.stock}`;
+        if (statusCell) statusCell.setValue(msg);
+        return true;
+      }
       const imgTag = firstResult.imageUploaded ? " + Img" : "";
       const msg = `✅ Published (${firstResult.brand} / ${firstResult.category}${imgTag}) | Stock: ${firstResult.stock}`;
       if (statusCell) statusCell.setValue(msg);
@@ -263,6 +268,7 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
   const imei = getDisplay(colMap.imei);
   const sellingPrice = getDisplay(colMap.sellingPrice);
   const description = getDisplay(colMap.description);
+  const launch = colMap.launch ? getRaw(colMap.launch) === true : true;
 
   let imageUrl = "";
   let imageBase64 = "";
@@ -294,6 +300,7 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
     imei,
     sellingPrice,
     description,
+    launch,
     imageUrl,
     imageBase64,
   };
