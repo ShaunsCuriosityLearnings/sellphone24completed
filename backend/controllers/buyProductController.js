@@ -154,6 +154,10 @@ export const getBuyProductById = async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
+    if (req.query.includeDrafts !== "true" && product.status === "draft") {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
     // Strict security sanitization: ensure no serialNumber or imei is ever sent to public callers
     const pObj = product.toObject ? product.toObject() : { ...product };
     if (Array.isArray(pObj.inventoryUnits)) {
@@ -464,6 +468,7 @@ export const deleteBuyProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
+
     res.status(200).json({ message: "Product deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -480,6 +485,7 @@ export const getBuyProductInventory = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
+
     res.status(200).json(product.inventoryUnits || []);
   } catch (error) {
     res.status(500).json({ message: error.message });
