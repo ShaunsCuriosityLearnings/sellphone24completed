@@ -1,0 +1,408 @@
+/**
+ * SellPhoneCash — Buy Phones Inventory Sync (Google Apps Script)
+ *
+ * Expected Sheet Columns (Row 1 headers):
+ *   Sr. No. | Date | Image | Item | IMEI | Selling Price | Launch | Sync Status
+ *
+ * Setup:
+ *   1. Open your Google Sheet -> Extensions -> Apps Script.
+ *   2. Paste this entire file into Code.gs and save.
+ *   3. Set SYNC_SECRET below to match SHEET_SYNC_SECRET in your backend/.env.
+ *   4. Reload the Google Sheet -> click menu "SellPhoneCash" ->
+ *      a) "Setup Launch & Status Columns" (adds Launch checkboxes if missing)
+ *      b) "Install Auto-Sync Trigger" (authorizes Drive + URL fetch + checkbox trigger)
+ */
+
+const CONFIG = {
+  API_URL: "https://www.sellphonecash.com/api/buy-products/sheet-sync",
+  PUBLIC_PRODUCTS_URL: "https://www.sellphonecash.com/api/buy-products",
+  SYNC_SECRET: "CHANGE_ME_TO_MATCH_BACKEND_ENV", // Must match SHEET_SYNC_SECRET in backend/.env
+  SHEET_NAME: "", // Leave empty to use the active sheet, or set e.g. "Sheet1"
+};
+
+/**
+ * Adds custom menu when the spreadsheet opens.
+ */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("SellPhoneCash")
+    .addItem("Mark Already Live Devices", "markAlreadyLiveDevices")
+    .addItem("Sync All Checked Rows", "syncAllCheckedRows")
+    .addItem("Setup Launch & Status Columns", "setupColumns")
+    .addItem("Install Auto-Sync Trigger", "installEditTrigger")
+    .addToUi();
+}
+
+/**
+ * Installable onEdit trigger: runs automatically when a user checks the "Launch" box.
+ */
+function handleSheetEdit(e) {
+  if (!e || !e.range) return;
+
+  const sheet = e.range.getSheet();
+  if (CONFIG.SHEET_NAME && sheet.getName() !== CONFIG.SHEET_NAME) return;
+
+  const row = e.range.getRow();
+  const col = e.range.getColumn();
+
+  const colMap = getColumnMap(sheet);
+  if (row <= colMap.headerRow) return; // Ignore title/header rows
+  if (!colMap.launch) return;
+
+  const isLaunchCol = col === colMap.launch;
+  const editableDataCols = [
+    colMap.srNo,
+    colMap.date,
+    colMap.image,
+    colMap.item,
+    colMap.imei,
+    colMap.sellingPrice,
+    colMap.description,
+  ].filter(Boolean);
+  const isDataCol = editableDataCols.includes(col);
+
+  if (!isLaunchCol && !isDataCol) return;
+
+  // Trigger sync if Launch was just checked OR if a data column was edited on an already-launched row
+  const isLaunched = sheet.getRange(row, colMap.launch).getValue() === true;
+  if (!isLaunched) return;
+
+  syncSingleRow(sheet, row, colMap);
+}
+
+/**
+ * Menu action: fetches live BuyPhones products from sellphonecash.com and
+ * checks the Launch box + updates Sync Status for every matching Sr. No. already live.
+ */
+function markAlreadyLiveDevices() {
+  const sheet = getTargetSheet();
+  const colMap = getColumnMap(sheet);
+
+  if (!colMap.srNo || !colMap.launch) {
+    SpreadsheetApp.getUi().alert('Missing "Sr. No." or "Launch" column. Run "Setup Launch & Status Columns" first.');
+    return;
+  }
+
+  const response = UrlFetchApp.fetch(CONFIG.PUBLIC_PRODUCTS_URL, {
+    method: "get",
+    muteHttpExceptions: true,
+  });
+
+  if (response.getResponseCode() !== 200) {
+    SpreadsheetApp.getUi().alert(`Could not fetch live products (HTTP ${response.getResponseCode()}).`);
+    return;
+  }
+
+  const products = JSON.parse(response.getContentText() || "[]");
+  const liveBySrNo = {};
+
+  products.forEach((p) => {
+    if (p.status !== "published") return;
+    (p.inventoryUnits || []).forEach((u) => {
+      const sr = String(u.srNo || "").trim();
+      if (sr && u.status !== "sold") {
+        liveBySrNo[sr] = {
+          brand: p.brand,
+          category: p.category,
+          price: p.price,
+          stock: p.stock,
+        };
+      }
+    });
+  });
+
+  const lastRow = sheet.getLastRow();
+  const startRow = colMap.headerRow + 1;
+  if (lastRow < startRow) {
+    SpreadsheetApp.getUi().alert("No data rows found.");
+    return;
+  }
+
+  const numRows = lastRow - startRow + 1;
+  const lastCol = Math.max(sheet.getLastColumn(), colMap.launch, colMap.syncStatus || 1);
+  const displayGrid = sheet.getRange(startRow, 1, numRows, lastCol).getDisplayValues();
+  const launchColIdx = colMap.launch - 1;
+  const srColIdx = colMap.srNo - 1;
+  const statusColIdx = colMap.syncStatus ? colMap.syncStatus - 1 : -1;
+
+  const launchUpdates = sheet.getRange(startRow, colMap.launch, numRows, 1).getValues();
+  const statusUpdates = colMap.syncStatus
+    ? sheet.getRange(startRow, colMap.syncStatus, numRows, 1).getValues()
+    : null;
+
+  let markedCount = 0;
+
+  for (let i = 0; i < numRows; i++) {
+    const sr = String(displayGrid[i][srColIdx] || "").trim();
+    if (!sr || !liveBySrNo[sr]) continue;
+
+    const info = liveBySrNo[sr];
+    launchUpdates[i][0] = true;
+    if (statusUpdates && statusColIdx >= 0) {
+      statusUpdates[i][0] = `✅ Already Live (${info.brand} / ${info.category}) | AED ${info.price}`;
+    }
+    markedCount++;
+  }
+
+  // Batch write all updates in 2 fast API calls instead of looping per cell
+  sheet.getRange(startRow, colMap.launch, numRows, 1).setValues(launchUpdates);
+  if (statusUpdates) {
+    sheet.getRange(startRow, colMap.syncStatus, numRows, 1).setValues(statusUpdates);
+  }
+
+  SpreadsheetApp.getUi().alert(`Done! Marked ${markedCount} already-live devices as Launched.`);
+}
+
+/**
+ * Menu action: sync every row where Launch == TRUE (batch-reads sheet to avoid timeouts).
+ */
+function syncAllCheckedRows() {
+  const sheet = getTargetSheet();
+  const colMap = getColumnMap(sheet);
+
+  if (!colMap.launch) {
+    SpreadsheetApp.getUi().alert('Missing "Launch" column. Run "Setup Launch & Status Columns" first.');
+    return;
+  }
+
+  const lastRow = sheet.getLastRow();
+  const startRow = colMap.headerRow + 1;
+  if (lastRow < startRow) {
+    SpreadsheetApp.getUi().alert("No data rows found.");
+    return;
+  }
+
+  const numRows = lastRow - startRow + 1;
+  const lastCol = Math.max(sheet.getLastColumn(), colMap.launch, colMap.syncStatus || 1);
+  const rawGrid = sheet.getRange(startRow, 1, numRows, lastCol).getValues();
+  const displayGrid = sheet.getRange(startRow, 1, numRows, lastCol).getDisplayValues();
+
+  const launchIdx = colMap.launch - 1;
+  const itemIdx = colMap.item ? colMap.item - 1 : -1;
+  const imeiIdx = colMap.imei ? colMap.imei - 1 : -1;
+
+  let synced = 0;
+  let failed = 0;
+
+  for (let i = 0; i < numRows; i++) {
+    if (rawGrid[i][launchIdx] !== true) continue;
+
+    // Skip completely empty rows that happen to have a checked box
+    const hasItem = itemIdx >= 0 && String(displayGrid[i][itemIdx] || "").trim() !== "";
+    const hasImei = imeiIdx >= 0 && String(displayGrid[i][imeiIdx] || "").trim() !== "";
+    if (!hasItem && !hasImei) continue;
+
+    const rowNumber = startRow + i;
+    const ok = syncSingleRow(sheet, rowNumber, colMap, rawGrid[i], displayGrid[i]);
+    if (ok) synced++;
+    else failed++;
+  }
+
+  SpreadsheetApp.getUi().alert(`Sync complete.\nPublished/Updated: ${synced}\nErrors: ${failed}`);
+}
+
+/**
+ * Reads one row, resolves Drive/URL image, posts to backend, and writes Sync Status.
+ * Optional preloadedRaw / preloadedDisplay avoid extra Sheet RPC calls during batch syncs.
+ */
+function syncSingleRow(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
+  const statusCell = colMap.syncStatus ? sheet.getRange(row, colMap.syncStatus) : null;
+  if (statusCell) statusCell.setValue("⏳ Syncing...");
+
+  try {
+    const payload = buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay);
+
+    const response = UrlFetchApp.fetch(CONFIG.API_URL, {
+      method: "post",
+      contentType: "application/json",
+      headers: {
+        "x-sync-secret": CONFIG.SYNC_SECRET,
+      },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true,
+    });
+
+    const code = response.getResponseCode();
+    const body = JSON.parse(response.getContentText() || "{}");
+    const firstResult = Array.isArray(body.results) ? body.results[0] : null;
+
+    if (code >= 200 && code < 300 && body.success && firstResult && firstResult.ok) {
+      const imgTag = firstResult.imageUploaded ? " + Img" : "";
+      const msg = `✅ Published (${firstResult.brand} / ${firstResult.category}${imgTag}) | Stock: ${firstResult.stock}`;
+      if (statusCell) statusCell.setValue(msg);
+      return true;
+    }
+
+    const errMsg = (firstResult && firstResult.error) || body.message || `HTTP ${code}`;
+    if (statusCell) statusCell.setValue(`❌ ${errMsg}`);
+    return false;
+  } catch (err) {
+    if (statusCell) statusCell.setValue(`❌ ${err.message}`);
+    return false;
+  }
+}
+
+/**
+ * Extracts row values and converts Google Drive links to Base64 for Cloudinary upload.
+ */
+function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
+  const getDisplay = (col) => {
+    if (!col) return "";
+    if (preloadedDisplay) return String(preloadedDisplay[col - 1] || "").trim();
+    return String(sheet.getRange(row, col).getDisplayValue() || "").trim();
+  };
+  const getRaw = (col) => {
+    if (!col) return "";
+    if (preloadedRaw) return preloadedRaw[col - 1];
+    return sheet.getRange(row, col).getValue();
+  };
+
+  const srNo = getDisplay(colMap.srNo);
+  const date = getDisplay(colMap.date);
+  const item = getDisplay(colMap.item);
+  const imei = getDisplay(colMap.imei);
+  const sellingPrice = getDisplay(colMap.sellingPrice);
+  const description = getDisplay(colMap.description);
+
+  let imageUrl = "";
+  let imageBase64 = "";
+
+  if (colMap.image) {
+    const rawImg = getRaw(colMap.image);
+    const displayImg = getDisplay(colMap.image);
+
+    // Handle Google Sheets CellImage inserted via URL
+    if (rawImg && typeof rawImg === "object" && typeof rawImg.getUrl === "function") {
+      imageUrl = rawImg.getUrl() || "";
+    } else if (displayImg) {
+      const driveFileId = extractDriveFileId(displayImg);
+      if (driveFileId) {
+        const blob = DriveApp.getFileById(driveFileId).getBlob();
+        const mime = blob.getContentType() || "image/jpeg";
+        const b64 = Utilities.base64Encode(blob.getBytes());
+        imageBase64 = `data:${mime};base64,${b64}`;
+      } else if (/^https?:\/\//i.test(displayImg)) {
+        imageUrl = displayImg;
+      }
+    }
+  }
+
+  return {
+    srNo,
+    date,
+    item,
+    imei,
+    sellingPrice,
+    description,
+    imageUrl,
+    imageBase64,
+  };
+}
+
+/**
+ * Extracts Google Drive File ID from common Drive share URLs.
+ */
+function extractDriveFileId(url) {
+  if (!url || url.indexOf("drive.google.com") === -1) return null;
+  const match = url.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Auto-detects the header row (scans rows 1..5 for Item/IMEI) and maps column indices.
+ * Supports sheets with a title row above headers (e.g. Row 1: "Zaid Stock", Row 2: "Sr. No. | Date | ...").
+ */
+function getColumnMap(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const scanRows = Math.min(Math.max(sheet.getLastRow(), 1), 5);
+  const grid = sheet.getRange(1, 1, scanRows, lastCol).getValues();
+
+  let headerRow = 1;
+  let bestScore = -1;
+
+  for (let r = 0; r < grid.length; r++) {
+    let score = 0;
+    for (let c = 0; c < grid[r].length; c++) {
+      const k = String(grid[r][c] || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (["srno", "date", "image", "item", "imei", "sellingprice", "launch", "syncstatus"].includes(k)) {
+        score++;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      headerRow = r + 1;
+    }
+  }
+
+  const map = { headerRow };
+
+  // Scan both row 1 and headerRow so Launch/Sync Status in row 1 or headerRow are both found
+  const rowsToCheck = headerRow === 1 ? [1] : [1, headerRow];
+  rowsToCheck.forEach((rNum) => {
+    const rowVals = grid[rNum - 1] || [];
+    rowVals.forEach((h, idx) => {
+      const key = String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const col = idx + 1;
+      if (key === "srno" || key === "sr") map.srNo = col;
+      else if (key === "date") map.date = col;
+      else if (key === "image" || key === "photo") map.image = col;
+      else if (key === "item" || key === "model" || key === "product") map.item = col;
+      else if (key === "imei" || key === "serial" || key === "serialnumber") map.imei = col;
+      else if (key === "sellingprice" || key === "price") map.sellingPrice = col;
+      else if (key === "description" || key === "desc" || key === "details") map.description = col;
+      else if (key === "launch" || key === "publish") map.launch = col;
+      else if (key === "syncstatus" || key === "status") map.syncStatus = col;
+    });
+  });
+
+  return map;
+}
+
+/**
+ * Adds "Launch" (checkbox) and "Sync Status" columns if they don't exist yet.
+ */
+function setupColumns() {
+  const sheet = getTargetSheet();
+  let colMap = getColumnMap(sheet);
+  let nextCol = sheet.getLastColumn() + 1;
+  const hRow = colMap.headerRow;
+
+  if (!colMap.launch) {
+    sheet.getRange(hRow, nextCol).setValue("Launch").setFontWeight("bold");
+    const dataRows = Math.max(sheet.getMaxRows() - hRow, 1);
+    sheet.getRange(hRow + 1, nextCol, dataRows, 1).insertCheckboxes();
+    colMap.launch = nextCol;
+    nextCol++;
+  }
+
+  if (!colMap.syncStatus) {
+    sheet.getRange(hRow, nextCol).setValue("Sync Status").setFontWeight("bold");
+    colMap.syncStatus = nextCol;
+  }
+
+  SpreadsheetApp.getUi().alert("Columns are ready! Check the Launch box on any row to publish.");
+}
+
+/**
+ * Programmatically installs the onEdit trigger (avoids duplicate triggers).
+ */
+function installEditTrigger() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const triggers = ScriptApp.getProjectTriggers();
+  const alreadyExists = triggers.some((t) => t.getHandlerFunction() === "handleSheetEdit");
+
+  if (!alreadyExists) {
+    ScriptApp.newTrigger("handleSheetEdit")
+      .forSpreadsheet(ss)
+      .onEdit()
+      .create();
+  }
+
+  SpreadsheetApp.getUi().alert("Auto-sync trigger installed! Checking any Launch box will now publish automatically.");
+}
+
+function getTargetSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return CONFIG.SHEET_NAME ? ss.getSheetByName(CONFIG.SHEET_NAME) : ss.getActiveSheet();
+}
+

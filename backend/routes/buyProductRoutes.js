@@ -6,6 +6,7 @@ import {
   updateBuyProduct,
   deleteBuyProduct,
   getBuyProductInventory,
+  syncBuyProductFromSheet,
 } from "../controllers/buyProductController.js";
 import { requireAdmin } from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/upload.js";
@@ -20,6 +21,8 @@ const uploadFields = upload.fields([
   { name: 'sideView', maxCount: 1 },
   { name: 'backView', maxCount: 1 },
 ]);
+
+router.post("/sheet-sync", syncBuyProductFromSheet);
 
 router.route("/")
   .get(getBuyProducts)

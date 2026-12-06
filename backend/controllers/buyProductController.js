@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 import BuyProduct from "../models/BuyProduct.js";
 import BuyBrand from "../models/BuyBrand.js";
 import Brand from "../models/Brand.js";
+import {
+  parseSheetItem,
+  resolveBrandAndCategory,
+  uploadSheetImageToCloudinary,
+} from "../utils/sheetProductParser.js";
 
 // @desc    Get all buy products with filtering
 // @route   GET /api/buy-products
@@ -478,5 +483,244 @@ export const getBuyProductInventory = async (req, res) => {
     res.status(200).json(product.inventoryUnits || []);
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Process a single row from Google Sheets and upsert into BuyProduct.
+ */
+async function processSheetRow(row) {
+  const srNo = row.srNo !== undefined && row.srNo !== null ? String(row.srNo).trim() : "";
+  const dateAdded = row.date
+    ? String(row.date).trim()
+    : new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+  const rawItem = String(row.item || "").trim();
+  const imei = String(row.imei || "").replace(/\s+/g, "").trim();
+  const sellingPrice = Number(String(row.sellingPrice ?? "").replace(/[^\d.]/g, ""));
+
+  if (!rawItem) throw new Error("Missing Item name");
+  if (!imei) throw new Error("Missing IMEI");
+  if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+    throw new Error("Selling Price must be a valid positive number");
+  }
+
+  const parsed = parseSheetItem(rawItem);
+  const { brand, brandRef, category } = await resolveBrandAndCategory(parsed.brand, parsed.category);
+
+  // Upload image to Cloudinary if URL or Base64 provided from Google Sheet
+  let uploadedImageUrl = null;
+  if (row.imageBase64 || row.imageUrl) {
+    uploadedImageUrl = await uploadSheetImageToCloudinary({
+      imageBase64: row.imageBase64,
+      imageUrl: row.imageUrl,
+      slug: parsed.slug,
+    });
+  }
+
+  // 1. Check if this IMEI already exists in any BuyProduct
+  const existingByImei = await BuyProduct.findOne({
+    $or: [
+      { "inventoryUnits.imei": imei },
+      { "inventoryUnits.serialNumber": imei },
+    ],
+  }).select("+inventoryUnits.serialNumber +inventoryUnits.imei");
+
+  if (existingByImei) {
+    existingByImei.title = parsed.title;
+    existingByImei.model = parsed.model;
+    existingByImei.selectedStorage = parsed.selectedStorage;
+    if (parsed.hasExplicitStorage) {
+      existingByImei.storages = [{ size: parsed.selectedStorage, priceBoost: 0 }];
+    }
+    if (row.description && String(row.description).trim()) {
+      existingByImei.description = String(row.description).trim();
+    }
+    existingByImei.price = sellingPrice;
+    existingByImei.status = "published";
+    existingByImei.isAvailable = true;
+    existingByImei.brand = brand;
+    if (brandRef) existingByImei.brandRef = brandRef;
+    existingByImei.category = category;
+
+    if (uploadedImageUrl) {
+      existingByImei.images = {
+        ...existingByImei.images,
+        frontView: uploadedImageUrl,
+        sideView: existingByImei.images?.sideView || uploadedImageUrl,
+        backView: existingByImei.images?.backView || uploadedImageUrl,
+      };
+    }
+
+    const unit = existingByImei.inventoryUnits.find(
+      (u) => u.imei === imei || u.serialNumber === imei
+    );
+    if (unit) {
+      if (srNo) {
+        unit.srNo = srNo;
+        unit.internalId = `INV-${srNo}`;
+      }
+      if (dateAdded) unit.dateAdded = dateAdded;
+      unit.storage = parsed.selectedStorage;
+    }
+
+    await existingByImei.save();
+    return {
+      action: "updated_existing_imei",
+      productId: existingByImei._id,
+      slug: existingByImei.slug,
+      title: existingByImei.title,
+      brand: existingByImei.brand,
+      category: existingByImei.category,
+      stock: existingByImei.stock,
+      imageUploaded: Boolean(uploadedImageUrl),
+    };
+  }
+
+  const newUnit = {
+    internalId: srNo ? `INV-${srNo}` : `INV-${Date.now().toString().slice(-6)}`,
+    srNo: srNo || undefined,
+    serialNumber: imei,
+    imei,
+    batteryHealth: "95%+",
+    condition: "Pristine (Like New)",
+    storage: parsed.selectedStorage,
+    color: "Standard",
+    status: "in_stock",
+    dateAdded,
+  };
+
+  // 2. Check if a BuyProduct with the same slug or title already exists
+  const existingProduct = await BuyProduct.findOne({
+    $or: [
+      { slug: parsed.slug },
+      { title: new RegExp(`^${parsed.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
+    ],
+  }).select("+inventoryUnits.serialNumber +inventoryUnits.imei");
+
+  if (existingProduct) {
+    existingProduct.inventoryUnits.push(newUnit);
+    const inStockCount = existingProduct.inventoryUnits.filter(
+      (u) => u.status === "in_stock"
+    ).length;
+    existingProduct.stock = inStockCount || existingProduct.inventoryUnits.length;
+    existingProduct.price = sellingPrice;
+    existingProduct.status = "published";
+    existingProduct.isAvailable = true;
+    existingProduct.brand = brand;
+    if (brandRef) existingProduct.brandRef = brandRef;
+    existingProduct.category = category;
+
+    if (uploadedImageUrl) {
+      existingProduct.images = {
+        ...existingProduct.images,
+        frontView: uploadedImageUrl,
+        sideView: existingProduct.images?.sideView || uploadedImageUrl,
+        backView: existingProduct.images?.backView || uploadedImageUrl,
+      };
+    }
+
+    await existingProduct.save();
+    return {
+      action: "added_unit_to_existing_product",
+      productId: existingProduct._id,
+      slug: existingProduct.slug,
+      title: existingProduct.title,
+      brand: existingProduct.brand,
+      category: existingProduct.category,
+      stock: existingProduct.stock,
+      imageUploaded: Boolean(uploadedImageUrl),
+    };
+  }
+
+  // 3. Create a brand new published BuyProduct
+  const frontImage = uploadedImageUrl || "/products/iphone-pro-max.jpg";
+  const created = new BuyProduct({
+    title: parsed.title,
+    brand,
+    brandRef: brandRef || undefined,
+    model: parsed.model,
+    category,
+    price: sellingPrice,
+    condition: "Pristine (Like New)",
+    batteryHealth: "95%+",
+    warranty: "12 Months Comprehensive Store Warranty",
+    storages: parsed.hasExplicitStorage
+      ? [{ size: parsed.selectedStorage, priceBoost: 0 }]
+      : [],
+    selectedStorage: parsed.selectedStorage,
+    images: {
+      frontView: frontImage,
+      sideView: frontImage,
+      backView: frontImage,
+    },
+    description: (row.description && String(row.description).trim())
+      ? String(row.description).trim()
+      : `${parsed.title} verified and tested by SellPhoneCash Dubai. Includes 12-month store warranty.`,
+    stock: 1,
+    inventoryUnits: [newUnit],
+    status: "published",
+    slug: parsed.slug,
+    isAvailable: true,
+    isConditionVisible: true,
+  });
+
+  await created.save();
+  return {
+    action: "created_new_product",
+    productId: created._id,
+    slug: created.slug,
+    title: created.title,
+    brand: created.brand,
+    category: created.category,
+    stock: created.stock,
+    imageUploaded: Boolean(uploadedImageUrl),
+  };
+}
+
+// @desc    Sync Buy-Phone inventory rows from Google Sheets (Apps Script)
+// @route   POST /api/buy-products/sheet-sync
+// @access  Secret Header (x-sync-secret)
+export const syncBuyProductFromSheet = async (req, res) => {
+  try {
+    const expectedSecret = process.env.SHEET_SYNC_SECRET;
+    if (!expectedSecret) {
+      return res.status(503).json({
+        success: false,
+        message: "SHEET_SYNC_SECRET is not configured on the server.",
+      });
+    }
+
+    const providedSecret = req.headers["x-sync-secret"];
+    if (!providedSecret || providedSecret !== expectedSecret) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: Invalid x-sync-secret header.",
+      });
+    }
+
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows : [req.body];
+    const results = [];
+
+    for (const row of rows) {
+      try {
+        const outcome = await processSheetRow(row || {});
+        results.push({ ok: true, imei: row?.imei, ...outcome });
+      } catch (rowErr) {
+        results.push({
+          ok: false,
+          imei: row?.imei,
+          srNo: row?.srNo,
+          error: rowErr.message,
+        });
+      }
+    }
+
+    const allFailed = results.length > 0 && results.every((r) => !r.ok);
+    return res.status(allFailed ? 400 : 200).json({
+      success: !allFailed,
+      results,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
