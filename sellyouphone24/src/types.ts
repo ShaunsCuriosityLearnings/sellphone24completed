@@ -23,6 +23,7 @@ export type ProductType = {
   description: string;
   shortDescription: string;
   images: ProductImagesType;
+  gallery?: string[];
   isPopular?: boolean;
   isLivePrice?: boolean;
   isHeroProduct?: boolean;
@@ -44,6 +45,7 @@ export type CartItemType = {
   quantity: number;
   calculatedPrice: number;
   images: ProductImagesType;
+  gallery?: string[];
   shortDescription: string;
 };
 
@@ -211,6 +213,7 @@ export type BuyProductType = {
   selectedStorage?: string;
   colors: string[];
   images: ProductImagesType;
+  gallery?: string[];
   description?: string;
   features: string[];
   stock: number;

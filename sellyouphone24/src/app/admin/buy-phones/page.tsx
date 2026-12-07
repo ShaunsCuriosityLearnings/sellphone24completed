@@ -142,6 +142,8 @@ export default function BuyPhonesAdminPage() {
   const [frontImage, setFrontImage] = useState<string | File>("/products/iphone-pro-max.jpg");
   const [sideImage, setSideImage] = useState<string | File>("/products/iphone (1).jpg");
   const [backImage, setBackImage] = useState<string | File>("/products/iphone (2).jpg");
+  const [galleryImages, setGalleryImages] = useState<Array<string | File>>([]);
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
   const [storageInput, setStorageInput] = useState("128GB, 256GB, 512GB");
   const [colorsInput, setColorsInput] = useState("Natural Titanium, Black Titanium");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -445,6 +447,8 @@ export default function BuyPhonesAdminPage() {
     setFrontImage("/products/iphone-pro-max.jpg");
     setSideImage("/products/iphone (1).jpg");
     setBackImage("/products/iphone (2).jpg");
+    setGalleryImages([]);
+    setGalleryUrlInput("");
     setStorageInput("128GB, 256GB, 512GB");
     setColorsInput("Natural Titanium, Black Titanium");
     setIsFeatured(false);
@@ -500,6 +504,8 @@ export default function BuyPhonesAdminPage() {
     setFrontImage(item.images?.frontView || "/products/iphone-pro-max.jpg");
     setSideImage(item.images?.sideView || item.images?.frontView || "/products/iphone (1).jpg");
     setBackImage(item.images?.backView || item.images?.frontView || "/products/iphone (2).jpg");
+    setGalleryImages(Array.isArray(item.gallery) ? item.gallery : []);
+    setGalleryUrlInput("");
     setStorageInput((item.storages || []).map((s) => s.size).join(", ") || "128GB, 256GB");
     setColorsInput((item.colors || []).join(", ") || "Natural Titanium");
     setIsFeatured(!!item.isFeatured);
@@ -575,6 +581,15 @@ export default function BuyPhonesAdminPage() {
       } else if (typeof backImage === "string" && backImage) {
         fd.append("backView", backImage);
       }
+
+      // Append additional multi-image gallery URLs and Files
+      const keptGalleryUrls = galleryImages.filter((g): g is string => typeof g === "string" && g.trim() !== "");
+      fd.append("gallery", JSON.stringify(keptGalleryUrls));
+      galleryImages.forEach((g) => {
+        if (g instanceof File) {
+          fd.append("gallery", g);
+        }
+      });
 
       if (editingId) {
         // STRICT SCHEMA ISOLATION: Updates exclusively the BuyProduct record in buyproducts collection.
@@ -2613,6 +2628,82 @@ export default function BuyPhonesAdminPage() {
                       />
                     </div>
                   </div>
+                </div>
+
+                {/* Additional Unlimited Gallery Photos */}
+                <div className="mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="font-extrabold text-xs text-slate-900 block">
+                        Additional Gallery Photos ({galleryImages.length})
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Upload as many extra photos as needed (close-ups, dents, box, battery screen).
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        if (files.length > 0) {
+                          setGalleryImages((prev) => [...prev, ...files]);
+                        }
+                        e.target.value = "";
+                      }}
+                      className="bg-white border border-slate-200 rounded-lg p-1 text-[10px] text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10px] file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={galleryUrlInput}
+                      onChange={(e) => setGalleryUrlInput(e.target.value)}
+                      placeholder="Or paste an image URL and click Add..."
+                      className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const u = galleryUrlInput.trim();
+                        if (!u) return;
+                        setGalleryImages((prev) => [...prev, u]);
+                        setGalleryUrlInput("");
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+                    >
+                      Add URL
+                    </button>
+                  </div>
+
+                  {galleryImages.length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2 pt-1">
+                      {galleryImages.map((img, idx) => (
+                        <div
+                          key={idx}
+                          className="relative h-20 bg-white rounded-xl border border-slate-200 overflow-hidden p-1"
+                        >
+                          <img
+                            src={getPreviewUrl(img)}
+                            alt={`Gallery ${idx + 1}`}
+                            className="w-full h-full object-contain"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setGalleryImages((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="absolute top-1 right-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full p-0.5 shadow cursor-pointer"
+                            title="Remove image"
+                          >
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

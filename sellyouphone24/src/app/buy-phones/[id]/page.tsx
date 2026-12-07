@@ -48,7 +48,7 @@ export default function BuyProductDetailPage() {
   const [loading, setLoading] = useState(false);
 
   // User selections
-  const [activeImageKey, setActiveImageKey] = useState<"frontView" | "sideView" | "backView">("frontView");
+  const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
   const [selectedStorage, setSelectedStorage] = useState<string>(initialMock?.selectedStorage || initialMock?.storages?.[0]?.size || "128GB");
   const [selectedColor, setSelectedColor] = useState<string>(initialMock?.colors?.[0] || "Natural Titanium");
   const [selectedCondition, setSelectedCondition] = useState<string>(initialMock?.condition || "Pristine (Like New)");
@@ -67,6 +67,7 @@ export default function BuyProductDetailPage() {
 
         if (foundProduct) {
           setProduct(foundProduct);
+          setActiveImageIdx(0);
           setSelectedStorage(foundProduct.selectedStorage || foundProduct.storages?.[0]?.size || "128GB");
           setSelectedColor(foundProduct.colors?.[0] || "Natural Titanium");
           setSelectedCondition(foundProduct.condition || "Pristine (Like New)");
@@ -118,7 +119,7 @@ export default function BuyProductDetailPage() {
       selectedColor,
       condition: selectedCondition,
       quantity,
-      image: product.images?.[activeImageKey] || product.images?.frontView || "/products/iphone-pro-max.jpg",
+      image: product.images?.frontView || product.gallery?.[0] || "/products/iphone-pro-max.jpg",
       stock: product.stock,
       warranty: product.warranty,
       batteryHealth: product.batteryHealth,
@@ -163,7 +164,21 @@ export default function BuyProductDetailPage() {
     );
   }
 
-  const currentImage = product.images?.[activeImageKey] || product.images?.frontView || "/products/iphone-pro-max.jpg";
+  const productImages = useMemo(() => {
+    if (!product) return ["/products/iphone-pro-max.jpg"];
+    const combined = [
+      product.images?.frontView,
+      product.images?.sideView,
+      product.images?.backView,
+      ...(Array.isArray(product.gallery) ? product.gallery : []),
+    ]
+      .map((u) => (typeof u === "string" ? u.trim() : ""))
+      .filter(Boolean);
+    const unique = Array.from(new Set(combined));
+    return unique.length > 0 ? unique : ["/products/iphone-pro-max.jpg"];
+  }, [product]);
+
+  const currentImage = productImages[activeImageIdx] || productImages[0] || "/products/iphone-pro-max.jpg";
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 pb-28 sm:pb-8 space-y-8">
@@ -224,35 +239,37 @@ export default function BuyProductDetailPage() {
 
           </div>
 
-          {/* 3-Angle View Thumbnails Strip */}
-          <div className="flex items-center justify-center gap-3">
-            {[
-              { key: "frontView" as const, label: "Front View" },
-              { key: "sideView" as const, label: "Side Profile" },
-              { key: "backView" as const, label: "Back View" },
-            ].map(({ key, label }) => {
-              const imgUrl = product.images?.[key] || product.images?.frontView;
-              const isActive = activeImageKey === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setActiveImageKey(key)}
-                  className={`flex items-center gap-2 p-2 rounded-2xl border transition-all cursor-pointer ${
-                    isActive
-                      ? "border-emerald-500 bg-emerald-50/50 shadow-sm ring-2 ring-emerald-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div className="relative w-10 h-10 shrink-0">
-                    <Image src={imgUrl || "/products/iphone-pro-max.jpg"} alt={label} fill className="object-contain" />
-                  </div>
-                  <span className={`text-xs font-bold pr-2 ${isActive ? "text-emerald-800" : "text-slate-600"}`}>
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Product Image Thumbnails Strip (only when multiple unique images exist) */}
+          {productImages.length > 1 && (
+            <div className="flex items-center justify-center gap-2.5 flex-wrap">
+              {productImages.map((imgUrl, idx) => {
+                const isActive = activeImageIdx === idx;
+                return (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className={`relative w-14 h-14 p-1.5 rounded-xl border bg-white transition-all cursor-pointer overflow-hidden ${
+                      isActive
+                        ? "border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm"
+                        : "border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <div className="relative w-full h-full">
+                      <Image
+                        src={imgUrl}
+                        alt={`${product.title} view ${idx + 1}`}
+                        fill
+                        className="object-contain"
+                        sizes="56px"
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
         </div>
 

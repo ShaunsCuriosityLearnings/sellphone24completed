@@ -208,6 +208,26 @@ export const createBuyProduct = async (req, res) => {
     if (productData.sideView && !productData.images.sideView) productData.images.sideView = productData.sideView;
     if (productData.backView && !productData.images.backView) productData.images.backView = productData.backView;
 
+    // Process multi-image gallery (existing URLs + newly uploaded files)
+    let galleryList = [];
+    if (typeof productData.gallery === "string") {
+      try { galleryList = JSON.parse(productData.gallery); } catch (e) { galleryList = []; }
+    } else if (Array.isArray(productData.gallery)) {
+      galleryList = [...productData.gallery];
+    }
+    if (req.files && Array.isArray(req.files["gallery"])) {
+      req.files["gallery"].forEach((f) => {
+        if (f?.path) galleryList.push(f.path);
+      });
+    }
+    galleryList = Array.from(new Set(galleryList.map((u) => String(u || "").trim()).filter(Boolean)));
+    if (galleryList.length > 0) {
+      productData.gallery = galleryList;
+      if (!productData.images.frontView) productData.images.frontView = galleryList[0];
+      if (!productData.images.sideView && galleryList[1]) productData.images.sideView = galleryList[1];
+      if (!productData.images.backView && galleryList[2]) productData.images.backView = galleryList[2];
+    }
+
     // Fallbacks
     if (!productData.images.frontView) {
       productData.images.frontView = "/products/iphone-pro-max.jpg";
@@ -358,6 +378,28 @@ export const updateBuyProduct = async (req, res) => {
     if (updateData.frontView) updateData.images.frontView = updateData.frontView;
     if (updateData.sideView) updateData.images.sideView = updateData.sideView;
     if (updateData.backView) updateData.images.backView = updateData.backView;
+
+    // Process multi-image gallery (kept URLs + newly uploaded files)
+    if (updateData.gallery !== undefined || (req.files && Array.isArray(req.files["gallery"]))) {
+      let galleryList = [];
+      if (typeof updateData.gallery === "string") {
+        try { galleryList = JSON.parse(updateData.gallery); } catch (e) { galleryList = []; }
+      } else if (Array.isArray(updateData.gallery)) {
+        galleryList = [...updateData.gallery];
+      } else if (Array.isArray(existingProduct.gallery)) {
+        galleryList = [...existingProduct.gallery];
+      }
+      if (req.files && Array.isArray(req.files["gallery"])) {
+        req.files["gallery"].forEach((f) => {
+          if (f?.path) galleryList.push(f.path);
+        });
+      }
+      galleryList = Array.from(new Set(galleryList.map((u) => String(u || "").trim()).filter(Boolean)));
+      updateData.gallery = galleryList;
+      if (galleryList.length > 0 && !updateData.frontView && !req.files?.["images[frontView]"] && !req.files?.["frontView"]) {
+        updateData.images.frontView = galleryList[0];
+      }
+    }
 
     // Parse numeric fields
     if (updateData.price !== undefined) updateData.price = Number(updateData.price);

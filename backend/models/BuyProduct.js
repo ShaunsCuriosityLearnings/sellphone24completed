@@ -66,6 +66,9 @@ const buyProductSchema = new mongoose.Schema({
     sideView: { type: String },
     backView: { type: String },
   },
+  gallery: [
+    { type: String }
+  ],
   description: {
     type: String,
     trim: true,

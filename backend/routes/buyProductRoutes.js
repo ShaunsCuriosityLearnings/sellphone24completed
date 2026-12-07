@@ -20,6 +20,7 @@ const uploadFields = upload.fields([
   { name: 'frontView', maxCount: 1 },
   { name: 'sideView', maxCount: 1 },
   { name: 'backView', maxCount: 1 },
+  { name: 'gallery', maxCount: 15 },
 ]);
 
 router.post("/sheet-sync", syncBuyProductFromSheet);

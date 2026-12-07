@@ -362,7 +362,7 @@ export default function BuyPhonesPage() {
         {/* Primary Product Catalog Grid */}
         <section id="featured-phones-section" aria-label="Product catalog">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -420,7 +420,7 @@ export default function BuyPhonesPage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((phone) => (
                 <BuyProductCard
                   key={phone.id || (phone as any)._id || phone.slug}
