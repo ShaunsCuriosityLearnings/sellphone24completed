@@ -869,8 +869,8 @@ export default function BuyPhonesPage() {
 
         {/* Product Catalog Grid */}
         {loading && filteredProducts.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-6 gap-2 sm:gap-2.5 md:gap-3">
-            {Array.from({ length: 12 }).map((_, idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, idx) => (
               <div key={idx} className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-2 sm:p-2.5 shadow-2xs h-[280px] animate-pulse flex flex-col justify-between">
                 <div className="w-full aspect-square bg-slate-100 rounded-lg sm:rounded-xl mb-1.5" />
                 <div className="space-y-1.5">
@@ -899,9 +899,9 @@ export default function BuyPhonesPage() {
           </div>
         ) : (
           /* ===================================================================
-              RESPONSIVE PRODUCT CARDS GRID: 6 CARDS PER ROW ON DESKTOP
+              RESPONSIVE PRODUCT CARDS GRID: 3-4 CARDS PER ROW ON DESKTOP
              =================================================================== */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-6 gap-2 sm:gap-2.5 md:gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-4">
             {filteredProducts.map((phone) => {
               const pId = phone.id || (phone as any)._id;
               const conditionBadge = phone.condition?.includes("Pristine")

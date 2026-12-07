@@ -254,25 +254,6 @@ export default function BuyProductDetailPage() {
             })}
           </div>
 
-          {/* Trust Guarantees Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 space-y-1">
-              <Truck size={18} className="text-emerald-600 mx-auto" />
-              <div className="text-xs font-bold text-slate-900">Free Express Delivery</div>
-              <div className="text-[10px] text-slate-500">Across Dubai & UAE</div>
-            </div>
-            <div className="p-2 space-y-1 border-x border-slate-100">
-              <ShieldCheck size={18} className="text-emerald-600 mx-auto" />
-              <div className="text-xs font-bold text-slate-900">12 Months Warranty</div>
-              <div className="text-[10px] text-slate-500">Store Guarantee</div>
-            </div>
-            <div className="p-2 space-y-1">
-              <RotateCcw size={18} className="text-emerald-600 mx-auto" />
-              <div className="text-xs font-bold text-slate-900">7-Day Return</div>
-              <div className="text-[10px] text-slate-500">Hassle-Free Policy</div>
-            </div>
-          </div>
-
         </div>
 
         {/* Right Column: Specifications & Purchasing Controls */}
@@ -295,7 +276,7 @@ export default function BuyProductDetailPage() {
               {product.title}
             </h1>
             <p className="text-xs text-slate-500 leading-relaxed">
-              {product.description || `Certified pre-owned ${product.title} with 100% original OEM display, battery health tested, clean IMEI, and 1-year store warranty.`}
+              {product.description || `Certified pre-owned ${product.title} with 100% original OEM display, battery health tested, and clean IMEI.`}
             </p>
           </div>
 
@@ -325,33 +306,15 @@ export default function BuyProductDetailPage() {
             </div>
           </div>
 
-          {/* Condition Breakdown */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">Device Condition Grade:</span>
-              <span className="text-[11px] font-extrabold text-emerald-600">{selectedCondition}</span>
+          {/* Single-Unit Available Condition */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-center justify-between">
+            <div>
+              <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Available Condition</div>
+              <div className="text-xs font-extrabold text-slate-900 mt-0.5">{selectedCondition}</div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              {["Pristine (Like New)", "Grade A (Excellent)", "Grade B (Good Value)"].map((cond) => (
-                <button
-                  key={cond}
-                  type="button"
-                  onClick={() => setSelectedCondition(cond)}
-                  className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
-                    selectedCondition === cond
-                      ? "border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div className="font-extrabold text-xs text-slate-900 truncate">
-                    {cond.split(" ")[0]} {cond.split(" ")[1]}
-                  </div>
-                  <div className="text-[10px] text-slate-500 truncate">
-                    {cond.includes("Pristine") ? "Flawless screen" : cond.includes("Grade A") ? "Micro signs" : "Great value"}
-                  </div>
-                </button>
-              ))}
-            </div>
+            <span className="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
+              {product.stock === 1 ? "1 pc available" : `${product.stock} pcs available`}
+            </span>
           </div>
 
           {/* Storage Capacity Selector */}
@@ -426,16 +389,8 @@ export default function BuyProductDetailPage() {
                 <span>Battery: <strong>{product.batteryHealth || "98% (Original OEM)"}</strong></span>
               </div>
               <div className="flex items-center gap-2 text-slate-800">
-                <Award size={16} className="text-emerald-600 shrink-0" />
-                <span>Warranty: <strong>12 Months Included</strong></span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-800">
                 <Lock size={16} className="text-emerald-600 shrink-0" />
                 <span>IMEI: <strong>Clean &amp; Factory Unlocked</strong></span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-800">
-                <Clock size={16} className="text-emerald-600 shrink-0" />
-                <span>Delivery: <strong>24-48h UAE Doorstep</strong></span>
               </div>
             </div>
           </div>
@@ -456,7 +411,7 @@ export default function BuyProductDetailPage() {
                 <span className="px-4 py-2 font-black text-xs text-slate-900">{quantity}</span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.min(product.stock || 5, q + 1))}
+                  onClick={() => setQuantity((q) => Math.min(product.stock || 1, q + 1))}
                   className="px-3 py-2 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
                   <Plus size={14} />
@@ -544,7 +499,7 @@ export default function BuyProductDetailPage() {
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
-                <span>Box Contents: Smartphone, Fast Charging Cable, Store Warranty Certificate</span>
+                <span>Box Contents: Smartphone &amp; Fast Charging Cable</span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
