@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { MessageSquare, X, Send, PhoneCall, CheckCircle2, Search, ArrowRight, ShieldCheck, Sparkles, Smartphone, Tag, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { toast } from "react-toastify";
@@ -14,6 +15,11 @@ type Message = {
 };
 
 export default function ChatWidget() {
+  const pathname = usePathname();
+  const hasMobileStickyBar =
+    pathname?.startsWith("/buy-phones/") ||
+    pathname?.startsWith("/products/") ||
+    pathname === "/cart";
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [step, setStep] = useState<"menu" | "get_in_touch_model" | "know_value_model" | "order_status_id" | "capture_contact" | "completed">("menu");
@@ -241,11 +247,15 @@ export default function ChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div
+      className={`fixed right-4 sm:right-6 z-50 flex flex-col items-end ${
+        hasMobileStickyBar ? "bottom-24 sm:bottom-6" : "bottom-5 sm:bottom-6"
+      }`}
+    >
       
       {/* CHAT WINDOW */}
       {isOpen && (
-        <div className="w-[360px] sm:w-[390px] h-[520px] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 mb-4">
+        <div className="w-[calc(100vw-2rem)] sm:w-[390px] h-[70vh] max-h-[520px] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 mb-4">
           
           {/* Header */}
           <div className="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
