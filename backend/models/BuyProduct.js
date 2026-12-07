@@ -38,7 +38,7 @@ const buyProductSchema = new mongoose.Schema({
   },
   condition: {
     type: String,
-    enum: ["Pristine (Like New)", "Grade A (Excellent)", "Grade B (Good Value)"],
+    trim: true,
     default: "Pristine (Like New)",
   },
   batteryHealth: {

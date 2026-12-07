@@ -1190,14 +1190,14 @@ export default function BuyPhonesAdminPage() {
                         </td>
 
                         <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                            p.condition.includes("Pristine")
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold inline-block max-w-[180px] truncate ${
+                            (p.condition || "").includes("Pristine")
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : p.condition.includes("Grade A")
+                              : (p.condition || "").includes("Grade A")
                               ? "bg-blue-50 text-blue-700 border border-blue-200"
                               : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}>
-                            {p.condition}
+                          }`} title={p.condition || "Standard"}>
+                            {p.condition || "Standard"}
                           </span>
                         </td>
 
@@ -2342,16 +2342,22 @@ export default function BuyPhonesAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Physical Condition *</label>
-                  <select
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Physical Condition (Custom Text) *</label>
+                  <input
+                    type="text"
+                    list="condition-suggestions"
                     value={condition}
-                    onChange={(e: any) => setCondition(e.target.value)}
+                    onChange={(e) => setCondition(e.target.value)}
+                    placeholder="e.g. Pristine (Like New), With minor dents, 98% Battery"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="Pristine (Like New)">✨ Pristine (Like New - Flawless)</option>
-                    <option value="Grade A (Excellent)">💎 Grade A (Excellent - Micro Signs)</option>
-                    <option value="Grade B (Good Value)">🏷️ Grade B (Good Value - Minor Wear)</option>
-                  </select>
+                  />
+                  <datalist id="condition-suggestions">
+                    <option value="Pristine (Like New)" />
+                    <option value="Grade A (Excellent)" />
+                    <option value="Grade B (Good Value)" />
+                    <option value="With minor dents" />
+                    <option value="Brand New Sealed" />
+                  </datalist>
 
                   {/* Condition Visibility Toggle */}
                   <div className="mt-2 p-2 bg-slate-50 border border-slate-200/90 rounded-xl">

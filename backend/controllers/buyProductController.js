@@ -503,6 +503,7 @@ async function processSheetRow(row) {
   const rawItem = String(row.item || "").trim();
   const imei = String(row.imei || "").replace(/\s+/g, "").trim();
   const sellingPrice = Number(String(row.sellingPrice ?? "").replace(/[^\d.]/g, ""));
+  const customCondition = row.condition !== undefined && row.condition !== null ? String(row.condition).trim() : "";
   const shouldLaunch = row.launch !== false;
 
   if (!shouldLaunch) {
@@ -590,6 +591,9 @@ async function processSheetRow(row) {
     if (row.description && String(row.description).trim()) {
       existingByImei.description = String(row.description).trim();
     }
+    if (customCondition) {
+      existingByImei.condition = customCondition;
+    }
     existingByImei.price = sellingPrice;
     existingByImei.status = "published";
     existingByImei.isAvailable = true;
@@ -616,6 +620,7 @@ async function processSheetRow(row) {
       }
       if (dateAdded) unit.dateAdded = dateAdded;
       unit.storage = parsed.selectedStorage;
+      if (customCondition) unit.condition = customCondition;
       unit.status = "in_stock";
     }
 
@@ -641,7 +646,7 @@ async function processSheetRow(row) {
     serialNumber: imei,
     imei,
     batteryHealth: "95%+",
-    condition: "Pristine (Like New)",
+    condition: customCondition || "Pristine (Like New)",
     storage: parsed.selectedStorage,
     color: "Standard",
     status: "in_stock",
@@ -668,6 +673,7 @@ async function processSheetRow(row) {
     existingProduct.brand = brand;
     if (brandRef) existingProduct.brandRef = brandRef;
     existingProduct.category = category;
+    if (customCondition) existingProduct.condition = customCondition;
 
     if (uploadedImageUrl) {
       existingProduct.images = {
@@ -700,7 +706,7 @@ async function processSheetRow(row) {
     model: parsed.model,
     category,
     price: sellingPrice,
-    condition: "Pristine (Like New)",
+    condition: customCondition || "Pristine (Like New)",
     batteryHealth: "95%+",
     warranty: "12 Months Comprehensive Store Warranty",
     storages: parsed.hasExplicitStorage

@@ -29,6 +29,7 @@ function onOpen() {
     .addItem("Mark Already Live Devices", "markAlreadyLiveDevices")
     .addItem("Sync All Checked Rows", "syncAllCheckedRows")
     .addItem("Setup Launch & Status Columns", "setupColumns")
+    .addItem("Fix Columns (Condition, Launch, Status)", "fixColumnOrder")
     .addItem("Install Auto-Sync Trigger", "installEditTrigger")
     .addToUi();
 }
@@ -57,6 +58,7 @@ function handleSheetEdit(e) {
     colMap.item,
     colMap.imei,
     colMap.sellingPrice,
+    colMap.condition,
     colMap.description,
   ].filter(Boolean);
   const isDataCol = editableDataCols.includes(col);
@@ -159,6 +161,12 @@ function markAlreadyLiveDevices() {
 function syncAllCheckedRows() {
   const sheet = getTargetSheet();
   const colMap = getColumnMap(sheet);
+
+  if (!colMap.condition) {
+    sheet.getRange(hRow, nextCol).setValue("Condition").setFontWeight("bold");
+    colMap.condition = nextCol;
+    nextCol++;
+  }
 
   if (!colMap.launch) {
     SpreadsheetApp.getUi().alert('Missing "Launch" column. Run "Setup Launch & Status Columns" first.');
@@ -267,6 +275,7 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
   const item = getDisplay(colMap.item);
   const imei = getDisplay(colMap.imei);
   const sellingPrice = getDisplay(colMap.sellingPrice);
+  const condition = getDisplay(colMap.condition);
   const description = getDisplay(colMap.description);
   const launch = colMap.launch ? getRaw(colMap.launch) === true : true;
 
@@ -299,6 +308,7 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
     item,
     imei,
     sellingPrice,
+    condition,
     description,
     launch,
     imageUrl,
@@ -356,6 +366,7 @@ function getColumnMap(sheet) {
       else if (key === "item" || key === "model" || key === "product") map.item = col;
       else if (key === "imei" || key === "serial" || key === "serialnumber") map.imei = col;
       else if (key === "sellingprice" || key === "price") map.sellingPrice = col;
+      else if (key === "condition" || key === "physicalcondition" || key === "grade") map.condition = col;
       else if (key === "description" || key === "desc" || key === "details") map.description = col;
       else if (key === "launch" || key === "publish") map.launch = col;
       else if (key === "syncstatus" || key === "status") map.syncStatus = col;
@@ -374,6 +385,12 @@ function setupColumns() {
   let nextCol = sheet.getLastColumn() + 1;
   const hRow = colMap.headerRow;
 
+  if (!colMap.condition) {
+    sheet.getRange(hRow, nextCol).setValue("Condition").setFontWeight("bold");
+    colMap.condition = nextCol;
+    nextCol++;
+  }
+
   if (!colMap.launch) {
     sheet.getRange(hRow, nextCol).setValue("Launch").setFontWeight("bold");
     const dataRows = Math.max(sheet.getMaxRows() - hRow, 1);
@@ -388,6 +405,46 @@ function setupColumns() {
   }
 
   SpreadsheetApp.getUi().alert("Columns are ready! Check the Launch box on any row to publish.");
+}
+
+/**
+ * One-click fix: moves Condition to Col G, Launch to Col H, Sync Status to Col I on Row 2,
+ * preserves all checkboxes/statuses, and clips Sync Status so nothing overlaps.
+ */
+function fixColumnOrder() {
+  const sheet = getTargetSheet();
+  const colMap = getColumnMap(sheet);
+  const hRow = 2;
+
+  // If Launch is currently in Col G (7) and Condition is not in Col G, insert Col G
+  if (colMap.launch === 7 && colMap.condition !== 7) {
+    sheet.insertColumnBefore(7);
+    // Clear old Condition cell if it shifted right (e.g. Col J / 10)
+    if (colMap.condition && colMap.condition >= 7) {
+      sheet.getRange(hRow, colMap.condition + 1).clearContent();
+    }
+  } else if (colMap.condition && colMap.condition !== 7) {
+    sheet.getRange(hRow, colMap.condition).clearContent();
+  }
+
+  // Clear Row 1 G:I headers if present
+  sheet.getRange(1, 7, 1, 3).clearContent();
+
+  // Set Row 2 headers: G=Condition, H=Launch, I=Sync Status
+  sheet.getRange(hRow, 7).clearDataValidations().setValue("Condition");
+  sheet.getRange(hRow, 8).clearDataValidations().setValue("Launch");
+  sheet.getRange(hRow, 9).clearDataValidations().setValue("Sync Status");
+
+  // Copy Row 2 header styling from F2 onto G2:I2
+  const styleSource = sheet.getRange(hRow, 6);
+  styleSource.copyFormatToRange(sheet, 7, 9, hRow, hRow);
+
+  // Clip & widen Sync Status (Col I) so text never overlaps adjacent cells
+  const lastRow = Math.max(sheet.getMaxRows(), hRow + 1);
+  sheet.getRange(hRow + 1, 9, lastRow - hRow, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+  sheet.setColumnWidth(9, 260);
+
+  SpreadsheetApp.getUi().alert("Done! Columns are now: G = Condition, H = Launch, I = Sync Status.");
 }
 
 /**

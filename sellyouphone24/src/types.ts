@@ -171,7 +171,7 @@ export type SeoPageConfigType = {
   createdAt?: string;
 };
 
-export type BuyProductConditionType = "Pristine (Like New)" | "Grade A (Excellent)" | "Grade B (Good Value)";
+export type BuyProductConditionType = string;
 export type BuyProductStatusType = "draft" | "published" | "unavailable";
 
 export type BuyInventoryUnitType = {

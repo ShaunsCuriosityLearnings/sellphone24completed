@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Buy Certified Pre-Owned Phones & Laptops in Dubai | 12-Month Warranty",
+  title: "Buy Pre-Owned Phones & Electronics in Dubai | SellPhoneCash",
   description:
-    "Shop certified pre-owned and refurbished iPhones, Samsung Galaxy phones, MacBooks, and iPads in Dubai. Every device features a 30-point inspection, 12-month store warranty, and fast UAE doorstep delivery.",
+    "Shop individually inspected pre-owned iPhones, Samsung Galaxy phones, MacBooks, iPads, and consoles in Dubai. Clean IMEI, factory unlocked, ready for immediate purchase.",
   alternates: {
     canonical: "/buy-phones",
   },
   openGraph: {
-    title: "Buy Certified Pre-Owned Phones in Dubai | SellPhoneCash",
+    title: "Buy Pre-Owned Phones & Electronics in Dubai | SellPhoneCash",
     description:
-      "100% verified pre-owned phones and laptops with 12-month store warranty and instant UAE delivery.",
+      "Individually inspected pre-owned phones, tablets, laptops, and consoles available in Dubai.",
     url: "https://www.sellphonecash.com/buy-phones",
   },
 };
