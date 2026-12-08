@@ -12,6 +12,8 @@ import {
   ShoppingBag, 
   Zap, 
   ChevronRight, 
+  ChevronLeft,
+  X,
   ArrowLeft, 
   Battery, 
   Award, 
@@ -49,6 +51,7 @@ export default function BuyProductDetailPage() {
 
   // User selections
   const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
   const [selectedStorage, setSelectedStorage] = useState<string>(initialMock?.selectedStorage || initialMock?.storages?.[0]?.size || "128GB");
   const [selectedColor, setSelectedColor] = useState<string>(initialMock?.colors?.[0] || "Natural Titanium");
   const [selectedCondition, setSelectedCondition] = useState<string>(initialMock?.condition || "Pristine (Like New)");
@@ -180,9 +183,93 @@ export default function BuyProductDetailPage() {
 
   const currentImage = productImages[activeImageIdx] || productImages[0] || "/products/iphone-pro-max.jpg";
 
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsLightboxOpen(false);
+      else if (e.key === "ArrowRight" && productImages.length > 1) {
+        setActiveImageIdx((prev) => (prev + 1) % productImages.length);
+      } else if (e.key === "ArrowLeft" && productImages.length > 1) {
+        setActiveImageIdx((prev) => (prev - 1 + productImages.length) % productImages.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isLightboxOpen, productImages.length]);
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 pb-28 sm:pb-8 space-y-8">
       
+      {/* Full-Screen Product Image Lightbox */}
+      {isLightboxOpen && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full product image viewer"
+        >
+          <div
+            className="relative w-full max-w-4xl h-[80vh] flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Small Close Button at Top-Right of Image */}
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(false)}
+              aria-label="Close full image"
+              className="absolute top-2 right-2 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md transition cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            {/* Left Arrow */}
+            {productImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveImageIdx((prev) => (prev - 1 + productImages.length) % productImages.length)
+                }
+                aria-label="Previous image"
+                className="absolute left-2 sm:left-4 z-20 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md transition cursor-pointer"
+              >
+                <ChevronLeft size={20} />
+              </button>
+            )}
+
+            {/* Full Image */}
+            <div className="relative w-full h-full">
+              <Image
+                src={currentImage}
+                alt={`${product.title} full view`}
+                fill
+                className="object-contain"
+                sizes="100vw"
+              />
+            </div>
+
+            {/* Right Arrow */}
+            {productImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setActiveImageIdx((prev) => (prev + 1) % productImages.length)}
+                aria-label="Next image"
+                className="absolute right-2 sm:right-4 z-20 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md transition cursor-pointer"
+              >
+                <ChevronRight size={20} />
+              </button>
+            )}
+
+            {/* Image Counter */}
+            {productImages.length > 1 && (
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-medium">
+                {activeImageIdx + 1} / {productImages.length}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold overflow-x-auto">
         <Link href="/" className="hover:text-slate-900 transition">Home</Link>
@@ -216,8 +303,13 @@ export default function BuyProductDetailPage() {
               )}
             </div>
 
-            {/* Main Center Image */}
-            <div className="relative w-full h-64 sm:h-80 transition-transform duration-300 hover:scale-105 flex items-center justify-center">
+            {/* Main Center Image (Click to view full image) */}
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(true)}
+              aria-label="View full product image"
+              className="relative w-full h-64 sm:h-80 transition-transform duration-300 hover:scale-105 flex items-center justify-center cursor-zoom-in focus:outline-none"
+            >
               <Image
                 src={currentImage}
                 alt={product.title}
@@ -227,7 +319,7 @@ export default function BuyProductDetailPage() {
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
                 className="object-contain drop-shadow-xl"
               />
-            </div>
+            </button>
 
             {/* Bottom Certification Pill */}
             <div className="absolute bottom-4 left-4 right-4 flex items-center justify-center pointer-events-none">
