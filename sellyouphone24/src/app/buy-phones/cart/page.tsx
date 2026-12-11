@@ -168,21 +168,6 @@ export default function BuyPhonesCartPage() {
             ))}
           </div>
 
-          {/* Value Props Bar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2 text-center text-xs">
-            <div className="flex items-center justify-center gap-2 text-slate-700">
-              <Truck size={16} className="text-emerald-500 shrink-0" />
-              <span>Free Delivery in Dubai &amp; UAE</span>
-            </div>
-            <div className="flex items-center justify-center gap-2 text-slate-700 py-2 sm:py-0 border-y sm:border-y-0 sm:border-x border-slate-100">
-              <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
-              <span>12 Months Store Warranty</span>
-            </div>
-            <div className="flex items-center justify-center gap-2 text-slate-700">
-              <RotateCcw size={16} className="text-emerald-500 shrink-0" />
-              <span>7-Day Hassle-Free Returns</span>
-            </div>
-          </div>
         </div>
 
         {/* Right Column: Order Summary Card */}

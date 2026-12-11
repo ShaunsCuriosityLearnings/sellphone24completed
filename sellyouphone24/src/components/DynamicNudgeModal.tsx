@@ -3,23 +3,26 @@
 import { useEffect, useState } from "react";
 import { analytics } from "@/lib/analytics";
 import { MessageSquare, Sparkles, X, Zap } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 export default function DynamicNudgeModal() {
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const isBuyPhonesRoute = pathname?.startsWith("/buy-phones");
 
   useEffect(() => {
+    if (isBuyPhonesRoute) return;
     // Check if user already dismissed nudge in current session
     const dismissed = sessionStorage.getItem("spc_nudge_dismissed");
     if (dismissed) return;
 
     analytics.onNudgeTrigger(() => {
-      if (!sessionStorage.getItem("spc_nudge_dismissed")) {
+      if (!sessionStorage.getItem("spc_nudge_dismissed") && !window.location.pathname.startsWith("/buy-phones")) {
         setIsOpen(true);
       }
     });
-  }, []);
+  }, [isBuyPhonesRoute]);
 
   const handleDismiss = () => {
     setIsOpen(false);
@@ -41,7 +44,7 @@ export default function DynamicNudgeModal() {
     router.push("/cart?step=1");
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || isBuyPhonesRoute) return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-slate-900 text-white p-5 rounded-3xl shadow-2xl border border-emerald-500/30 animate-in fade-in slide-in-from-bottom-5 duration-300">

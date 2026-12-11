@@ -188,7 +188,7 @@ export default function BuyPhonesCheckoutPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Email Address (For Invoice &amp; Warranty Certificate) *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Email Address (For Order Confirmation) *</label>
                   <input
                     type="email"
                     required
@@ -397,7 +397,7 @@ export default function BuyPhonesCheckoutPage() {
               </button>
 
               <div className="text-center text-[10px] text-slate-400">
-                By placing this order, you agree to our 12-month store warranty and 7-day hassle-free return policy.
+                By placing this order, you confirm your device selection and delivery details.
               </div>
             </div>
           </div>
