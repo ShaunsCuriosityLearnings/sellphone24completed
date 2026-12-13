@@ -99,9 +99,26 @@ function markAlreadyLiveDevices() {
 
   const products = JSON.parse(response.getContentText() || "[]");
   const liveBySrNo = {};
+  const toFullUrl = (u) => {
+    const s = String(u || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    return `https://www.sellphonecash.com${s.startsWith("/") ? "" : "/"}${s}`;
+  };
 
   products.forEach((p) => {
     if (p.status !== "published") return;
+    const rawImgs = [
+      p.images && p.images.frontView,
+      p.images && p.images.sideView,
+      p.images && p.images.backView,
+    ].concat(Array.isArray(p.gallery) ? p.gallery : []);
+    const uniqueImgs = [];
+    rawImgs.forEach((u) => {
+      const full = toFullUrl(u);
+      if (full && uniqueImgs.indexOf(full) === -1) uniqueImgs.push(full);
+    });
+
     (p.inventoryUnits || []).forEach((u) => {
       const sr = String(u.srNo || "").trim();
       if (sr && u.status !== "sold") {
@@ -110,6 +127,7 @@ function markAlreadyLiveDevices() {
           category: p.category,
           price: p.price,
           stock: p.stock,
+          images: uniqueImgs,
         };
       }
     });
@@ -133,6 +151,9 @@ function markAlreadyLiveDevices() {
   const statusUpdates = colMap.syncStatus
     ? sheet.getRange(startRow, colMap.syncStatus, numRows, 1).getValues()
     : null;
+  const imageUpdates = colMap.image
+    ? sheet.getRange(startRow, colMap.image, numRows, 1).getValues()
+    : null;
 
   let markedCount = 0;
 
@@ -145,13 +166,21 @@ function markAlreadyLiveDevices() {
     if (statusUpdates && statusColIdx >= 0) {
       statusUpdates[i][0] = `✅ Already Live (${info.brand} / ${info.category}) | AED ${info.price}`;
     }
+    if (imageUpdates && info.images && info.images.length > 0) {
+      imageUpdates[i][0] = info.images.join("\n");
+    }
     markedCount++;
   }
 
-  // Batch write all updates in 2 fast API calls instead of looping per cell
+  // Batch write all updates in fast API calls instead of looping per cell
   sheet.getRange(startRow, colMap.launch, numRows, 1).setValues(launchUpdates);
   if (statusUpdates) {
     sheet.getRange(startRow, colMap.syncStatus, numRows, 1).setValues(statusUpdates);
+  }
+  if (imageUpdates) {
+    const imgRange = sheet.getRange(startRow, colMap.image, numRows, 1);
+    imgRange.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    imgRange.setValues(imageUpdates);
   }
 
   SpreadsheetApp.getUi().alert(`Done! Marked ${markedCount} already-live devices as Launched.`);
