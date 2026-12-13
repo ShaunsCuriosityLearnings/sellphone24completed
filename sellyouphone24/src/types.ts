@@ -190,9 +190,23 @@ export type BuyInventoryUnitType = {
   dateAdded?: string;
 };
 
+export type ConditionRuleType = {
+  _id?: string;
+  key: string;
+  label: string;
+  sublabel?: string;
+  badge?: string;
+  multiplier: number;
+  desc?: string;
+  roundingStep?: number;
+  sortOrder?: number;
+  isActive?: boolean;
+};
+
 export type BuyProductType = {
   id: string | number;
   _id?: string;
+  productCode?: string;
   title: string;
   slug?: string;
   status?: BuyProductStatusType;

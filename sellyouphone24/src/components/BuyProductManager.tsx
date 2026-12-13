@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { BuyProductType, ProductType, BuyProductConditionType } from "@/types";
+import BuyProductGalleryInput from "@/components/admin/BuyProductGalleryInput";
 
 interface BuyProductManagerProps {
   products: ProductType[]; // Trade-in products from admin page for 1-click import
@@ -53,7 +54,10 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
   const [batteryHealth, setBatteryHealth] = useState("98% (Original OEM)");
   const [warranty, setWarranty] = useState("12 Months Comprehensive Store Warranty");
   const [stock, setStock] = useState<number>(3);
-  const [frontImage, setFrontImage] = useState("/products/iphone-pro-max.jpg");
+  const [frontImage, setFrontImage] = useState<string | File>("/products/iphone-pro-max.jpg");
+  const [sideImage, setSideImage] = useState<string | File>("/products/iphone (1).jpg");
+  const [backImage, setBackImage] = useState<string | File>("/products/iphone (2).jpg");
+  const [galleryImages, setGalleryImages] = useState<Array<string | File>>([]);
   const [storageInput, setStorageInput] = useState("128GB, 256GB, 512GB");
   const [colorsInput, setColorsInput] = useState("Natural Titanium, Black Titanium");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -118,6 +122,9 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
     setWarranty("12 Months Comprehensive Store Warranty");
     setStock(3);
     setFrontImage("/products/iphone-pro-max.jpg");
+    setSideImage("/products/iphone (1).jpg");
+    setBackImage("/products/iphone (2).jpg");
+    setGalleryImages([]);
     setStorageInput("128GB, 256GB, 512GB");
     setColorsInput("Natural Titanium, Black Titanium");
     setIsFeatured(false);
@@ -127,7 +134,7 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
   };
 
   const handleOpenEditForm = (item: BuyProductType) => {
-    setEditingId(String(item.id));
+    setEditingId(String(item._id || item.id));
     setFormSource("custom");
     setTitle(item.title);
     setBrand(item.brand);
@@ -140,6 +147,9 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
     setWarranty(item.warranty || "12 Months");
     setStock(item.stock || 1);
     setFrontImage(item.images?.frontView || "/products/iphone-pro-max.jpg");
+    setSideImage(item.images?.sideView || item.images?.frontView || "/products/iphone (1).jpg");
+    setBackImage(item.images?.backView || item.images?.frontView || "/products/iphone (2).jpg");
+    setGalleryImages(Array.isArray(item.gallery) ? item.gallery : []);
     setStorageInput((item.storages || []).map((s) => s.size).join(", ") || "128GB, 256GB");
     setColorsInput((item.colors || []).join(", ") || "Black");
     setIsFeatured(!!item.isFeatured);
@@ -167,62 +177,63 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
         .map((c) => c.trim())
         .filter(Boolean);
 
-      const payload: Partial<BuyProductType> = {
-        title: title.trim(),
-        brand: brand.trim(),
-        model: (model || title).trim(),
-        category: (category || "smartphones").trim(),
-        price: Number(price),
-        originalPrice: Number(originalPrice),
-        condition,
-        batteryHealth,
-        warranty,
-        stock: Number(stock),
-        isAvailable,
-        isFeatured,
-        description: description.trim(),
-        storages: storagesParsed.length > 0 ? storagesParsed : [{ size: "128GB", priceBoost: 0 }],
-        colors: colorsParsed.length > 0 ? colorsParsed : ["Standard"],
-        images: {
-          frontView: frontImage || "/products/iphone-pro-max.jpg",
-          sideView: frontImage || "/products/iphone-pro-max.jpg",
-          backView: frontImage || "/products/iphone-pro-max.jpg",
-        },
-        features: [
+      const fd = new FormData();
+      fd.append("title", title.trim());
+      fd.append("brand", brand.trim());
+      fd.append("model", (model || title).trim());
+      fd.append("category", (category || "smartphones").trim());
+      fd.append("price", String(Number(price)));
+      fd.append("originalPrice", String(Number(originalPrice)));
+      fd.append("condition", condition);
+      fd.append("batteryHealth", batteryHealth);
+      fd.append("warranty", warranty);
+      fd.append("stock", String(Number(stock)));
+      fd.append("isAvailable", String(isAvailable));
+      fd.append("isFeatured", String(isFeatured));
+      fd.append("description", description.trim());
+      fd.append(
+        "storages",
+        JSON.stringify(storagesParsed.length > 0 ? storagesParsed : [{ size: "128GB", priceBoost: 0 }])
+      );
+      fd.append(
+        "colors",
+        JSON.stringify(colorsParsed.length > 0 ? colorsParsed : ["Standard"])
+      );
+      fd.append(
+        "features",
+        JSON.stringify([
           "32-Point Diagnostic Test Passed",
           "100% Genuine OEM Display",
           "Clean IMEI & Factory Reset",
           warranty,
-        ],
-        rating: 4.9,
-      };
+        ])
+      );
+
+      if (frontImage instanceof File) fd.append("images[frontView]", frontImage);
+      else if (typeof frontImage === "string" && frontImage) fd.append("frontView", frontImage);
+
+      if (sideImage instanceof File) fd.append("images[sideView]", sideImage);
+      else if (typeof sideImage === "string" && sideImage) fd.append("sideView", sideImage);
+
+      if (backImage instanceof File) fd.append("images[backView]", backImage);
+      else if (typeof backImage === "string" && backImage) fd.append("backView", backImage);
+
+      const keptGalleryUrls = galleryImages.filter((g): g is string => typeof g === "string" && g.trim() !== "");
+      fd.append("gallery", JSON.stringify(keptGalleryUrls));
+      galleryImages.forEach((g) => {
+        if (g instanceof File) fd.append("gallery", g);
+      });
 
       if (editingId) {
-        // Update existing
-        try {
-          await api.updateBuyProduct(editingId, payload, token);
-        } catch {
-          // If backend fails, update locally
-        }
+        const updated = await api.updateBuyProduct(editingId, fd, token);
         setBuyProducts((prev) =>
-          prev.map((item) => (String(item.id) === editingId ? ({ ...item, ...payload } as BuyProductType) : item))
+          prev.map((item) =>
+            String(item._id || item.id) === editingId ? updated : item
+          )
         );
       } else {
-        // Create new
-        const newId = `buy-${Date.now()}`;
-        const newProduct: BuyProductType = {
-          ...(payload as any),
-          id: newId,
-          _id: newId,
-          createdAt: new Date().toISOString(),
-        };
-
-        try {
-          await api.createBuyProduct(newProduct, token);
-        } catch {
-          // If backend fails, keep local
-        }
-        setBuyProducts((prev) => [newProduct, ...prev]);
+        const created = await api.createBuyProduct(fd, token);
+        setBuyProducts((prev) => [created, ...prev]);
       }
 
       setIsFormOpen(false);
@@ -559,25 +570,17 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
 
               </div>
 
-              {/* Front Image Path */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Product Image (Front View URL or /products/...)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={frontImage}
-                    onChange={(e) => setFrontImage(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500"
-                  />
-                  {frontImage && (
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 relative shrink-0 overflow-hidden flex items-center justify-center">
-                      <Image src={frontImage} alt="Preview" fill className="object-contain p-0.5" />
-                    </div>
-                  )}
-                </div>
-              </div>
+              {/* Multi-Image Upload & Gallery Manager */}
+              <BuyProductGalleryInput
+                frontImage={frontImage}
+                setFrontImage={setFrontImage}
+                sideImage={sideImage}
+                setSideImage={setSideImage}
+                backImage={backImage}
+                setBackImage={setBackImage}
+                galleryImages={galleryImages}
+                setGalleryImages={setGalleryImages}
+              />
 
               {/* Storages and Colors */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -690,7 +693,14 @@ export default function BuyProductManager({ products = [], token }: BuyProductMa
                         />
                       </div>
                       <div>
-                        <div className="font-extrabold text-slate-900 text-sm">{item.title}</div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {item.productCode && (
+                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                              #{item.productCode}
+                            </span>
+                          )}
+                          <span className="font-extrabold text-slate-900 text-sm">{item.title}</span>
+                        </div>
                         <div className="text-[11px] text-slate-400">
                           {item.batteryHealth || "95%+ Tested"} • {item.warranty?.split(" ")[0]} {item.warranty?.split(" ")[1]}
                         </div>

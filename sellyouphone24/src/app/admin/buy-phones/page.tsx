@@ -304,7 +304,8 @@ export default function BuyPhonesAdminPage() {
       const matchesSearch = !q || 
         p.title.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
-        (p.category || "").toLowerCase().includes(q);
+        (p.category || "").toLowerCase().includes(q) ||
+        (p.productCode || "").toLowerCase().includes(q);
       const matchesStatus = statusFilter === "all" || p.status === statusFilter;
       const matchesCategory = categoryFilter === "all" || (p.category || "smartphones").toLowerCase() === categoryFilter.toLowerCase();
       const matchesBrand = brandFilter === "all" || p.brand.toLowerCase() === brandFilter.toLowerCase();
@@ -1191,6 +1192,11 @@ export default function BuyPhonesAdminPage() {
                             </div>
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
+                                {p.productCode && (
+                                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
+                                    #{p.productCode}
+                                  </span>
+                                )}
                                 <span className="font-extrabold text-slate-900 text-sm">{p.title}</span>
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                                   {getCategoryIcon(p.category)}

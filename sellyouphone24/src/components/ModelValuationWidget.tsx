@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ProductType } from "@/types";
+import { ProductType, ConditionRuleType } from "@/types";
+import { api } from "@/lib/api";
 import { 
   CheckCircle2, 
   ShieldCheck, 
@@ -100,17 +101,45 @@ export default function ModelValuationWidget({ product, modelName, brand }: Prop
     ? product.colors
     : ["Space Black", "Natural Titanium", "Silver", "Deep Blue"];
 
+  const [conditionRules, setConditionRules] = useState<ConditionRuleType[]>(CONDITIONS);
   const [selectedStorage, setSelectedStorage] = useState(storages[0]);
   const [selectedColor, setSelectedColor] = useState(colors[0]);
-  const [selectedCondition, setSelectedCondition] = useState<ConditionKey>("flawless");
+  const [selectedCondition, setSelectedCondition] = useState<string>("flawless");
   const [activeImageKey, setActiveImageKey] = useState<"frontView" | "backView" | "sideView">("frontView");
   const [quantity, setQuantity] = useState(1);
 
+  useEffect(() => {
+    api.getConditionRules().then((rules) => {
+      if (Array.isArray(rules) && rules.length > 0) {
+        setConditionRules(rules);
+      }
+    }).catch(() => {});
+  }, []);
+
   const basePrice = product.basePrice || 2800;
   const storageBoost = selectedStorage.priceBoost || 0;
-  const activeConditionObj = CONDITIONS.find((c) => c.key === selectedCondition) || CONDITIONS[0];
-  
-  const unitPrice = Math.round(((basePrice + storageBoost) * activeConditionObj.multiplier) / 10) * 10;
+  const activeConditionObj = conditionRules.find((c) => c.key === selectedCondition) || conditionRules[0] || CONDITIONS[0];
+  const fallbackUnitPrice = Math.round(((basePrice + storageBoost) * activeConditionObj.multiplier) / (activeConditionObj.roundingStep || 10)) * (activeConditionObj.roundingStep || 10);
+  const [serverUnitPrice, setServerUnitPrice] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.calculateQuote({
+      productId: product._id || product.id,
+      storage: selectedStorage.size,
+      conditionKey: activeConditionObj.key,
+      quantity,
+      basePrice,
+      storageBoost,
+    }).then((res) => {
+      if (active && typeof res?.unitPrice === "number") {
+        setServerUnitPrice(res.unitPrice);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [product._id, product.id, selectedStorage.size, activeConditionObj.key, quantity, basePrice, storageBoost]);
+
+  const unitPrice = serverUnitPrice !== null ? serverUnitPrice : fallbackUnitPrice;
   const estimatedPayout = unitPrice * quantity;
   const retailComparison = Math.round(estimatedPayout * 1.18);
 
@@ -370,7 +399,7 @@ export default function ModelValuationWidget({ product, modelName, brand }: Prop
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {CONDITIONS.map((cond) => {
+              {conditionRules.map((cond) => {
                 const isSelected = selectedCondition === cond.key;
                 return (
                   <button

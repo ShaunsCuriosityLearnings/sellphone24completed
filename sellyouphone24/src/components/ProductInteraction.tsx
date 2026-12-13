@@ -2,7 +2,8 @@
 
 import useCartStore from "@/app/stores/cartStore";
 import { ProductType } from "@/types";
-import { conditions } from "@/data/mockData";
+import { conditions as defaultConditions } from "@/data/mockData";
+import { api } from "@/lib/api";
 import { 
   BadgeCheck, 
   Info, 
@@ -46,19 +47,56 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
   const router = useRouter();
   const { addToCart } = useCartStore();
 
+  const [conditionList, setConditionList] = useState(defaultConditions);
   const [selectedStorage, setSelectedStorage] = useState(product.storages[0]?.size || "");
   const [selectedColor, setSelectedColor] = useState(product.colors[0] || "Standard");
-  const [selectedCondition, setSelectedCondition] = useState(conditions[0].slug);
+  const [selectedCondition, setSelectedCondition] = useState(defaultConditions[0].slug);
   const [quantity, setQuantity] = useState(1);
 
+  useEffect(() => {
+    api.getConditionRules().then((rules) => {
+      if (Array.isArray(rules) && rules.length > 0) {
+        setConditionList(
+          rules.map((r) => ({
+            id: r.key,
+            name: r.label,
+            slug: r.key,
+            multiplier: r.multiplier,
+            description: r.desc || r.sublabel || "",
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
+
   // Retrieve selected condition multiplier
-  const activeCondition = conditions.find((c) => c.slug === selectedCondition) || conditions[0];
+  const activeCondition = conditionList.find((c) => c.slug === selectedCondition) || conditionList[0];
   const conditionMultiplier = activeCondition.multiplier;
 
-  // Calculate live expected payout quote
+  // Calculate live expected payout quote (backend authoritative with local fallback)
   const basePrice = product.basePrice;
   const storageBoost = product.storages.find((s) => s.size === selectedStorage)?.priceBoost || 0;
-  const unitPrice = Math.round((basePrice + storageBoost) * conditionMultiplier);
+  const fallbackUnitPrice = Math.round((basePrice + storageBoost) * conditionMultiplier);
+  const [serverUnitPrice, setServerUnitPrice] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.calculateQuote({
+      productId: product._id || product.id,
+      storage: selectedStorage,
+      conditionKey: activeCondition.slug,
+      quantity,
+      basePrice,
+      storageBoost,
+    }).then((res) => {
+      if (active && typeof res?.unitPrice === "number") {
+        setServerUnitPrice(res.unitPrice);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [product._id, product.id, selectedStorage, activeCondition.slug, quantity, basePrice, storageBoost]);
+
+  const unitPrice = serverUnitPrice !== null ? serverUnitPrice : fallbackUnitPrice;
   const totalPrice = unitPrice * quantity;
 
   // Track initial valuation completion on load & on recalculations
@@ -282,7 +320,7 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {conditions.map((cond) => {
+          {conditionList.map((cond) => {
             const isSelected = selectedCondition === cond.slug;
             return (
               <button

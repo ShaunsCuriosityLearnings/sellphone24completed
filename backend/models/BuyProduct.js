@@ -1,6 +1,13 @@
 import mongoose from "mongoose";
 
 const buyProductSchema = new mongoose.Schema({
+  productCode: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    index: true,
+  },
   title: {
     type: String,
     required: [true, "Listing title is required"],

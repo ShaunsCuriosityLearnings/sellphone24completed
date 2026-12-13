@@ -108,8 +108,52 @@ export default function BuyPhonesPage() {
     loadData();
   }, [loadData]);
 
-  // Available brands derived from live products + BuyBrand API
+  // Helper to match a product against a category slug
+  const matchesCategory = useCallback((phone: BuyProductType, cat: string) => {
+    if (cat === "all") return true;
+    const catLower = cat.toLowerCase();
+    if (catLower === "flagship") {
+      return (
+        phone.price >= 2500 ||
+        phone.title.toLowerCase().includes("pro") ||
+        phone.title.toLowerCase().includes("ultra")
+      );
+    }
+    if (catLower === "mid-range") {
+      return phone.price >= 1500 && phone.price < 2500;
+    }
+    if (catLower === "budget") {
+      return phone.price < 1500;
+    }
+    const prodCat = (phone.category || "smartphones").toLowerCase();
+    const prodTitle = (phone.title || "").toLowerCase();
+    return (
+      prodCat.includes(catLower) ||
+      prodTitle.includes(catLower) ||
+      (catLower === "smartphones" &&
+        (prodCat.includes("phone") || prodCat.includes("mobile")))
+    );
+  }, []);
+
+  // Category-specific brands with live counts
+  const categoryBrands = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((p) => {
+      if (!matchesCategory(p, activeCategory)) return;
+      const b = p.brand?.trim();
+      if (!b) return;
+      counts.set(b, (counts.get(b) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products, activeCategory, matchesCategory]);
+
+  // Available brands derived from active category (or all products)
   const availableBrands = useMemo(() => {
+    if (activeCategory !== "all" && categoryBrands.length > 0) {
+      return categoryBrands.map((b) => b.name);
+    }
     const set = new Set<string>();
     products.forEach((p) => {
       if (p.brand) set.add(p.brand.trim());
@@ -118,7 +162,7 @@ export default function BuyPhonesPage() {
       apiBrands.forEach((b) => set.add(b));
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [products, apiBrands]);
+  }, [products, apiBrands, activeCategory, categoryBrands]);
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
@@ -166,32 +210,8 @@ export default function BuyPhonesPage() {
       }
 
       // 2. Category filter
-      if (activeCategory !== "all") {
-        const catLower = activeCategory.toLowerCase();
-        if (catLower === "flagship") {
-          if (
-            !(
-              phone.price >= 2500 ||
-              phone.title.toLowerCase().includes("pro") ||
-              phone.title.toLowerCase().includes("ultra")
-            )
-          ) {
-            return false;
-          }
-        } else if (catLower === "mid-range") {
-          if (!(phone.price >= 1500 && phone.price < 2500)) return false;
-        } else if (catLower === "budget") {
-          if (!(phone.price < 1500)) return false;
-        } else {
-          const prodCat = (phone.category || "smartphones").toLowerCase();
-          const prodTitle = (phone.title || "").toLowerCase();
-          const isMatch =
-            prodCat.includes(catLower) ||
-            prodTitle.includes(catLower) ||
-            (catLower === "smartphones" &&
-              (prodCat.includes("phone") || prodCat.includes("mobile")));
-          if (!isMatch) return false;
-        }
+      if (!matchesCategory(phone, activeCategory)) {
+        return false;
       }
 
       // 3. Brand
@@ -230,6 +250,7 @@ export default function BuyPhonesPage() {
     minPrice,
     maxPrice,
     sortBy,
+    matchesCategory,
   ]);
 
   return (
@@ -340,10 +361,14 @@ export default function BuyPhonesPage() {
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           activeCategory={activeCategory}
-          setActiveCategory={(val) => setActiveCategory(val)}
+          setActiveCategory={(val) => {
+            setActiveCategory(val);
+            setSelectedBrand("all");
+          }}
           selectedBrand={selectedBrand}
           setSelectedBrand={setSelectedBrand}
           availableBrands={availableBrands}
+          categoryBrands={categoryBrands}
           minPrice={minPrice}
           maxPrice={maxPrice}
           setPriceRange={(min, max) => {

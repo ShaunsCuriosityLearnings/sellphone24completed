@@ -22,6 +22,7 @@ interface BuyFilterBarProps {
   selectedBrand: string;
   setSelectedBrand: (val: string) => void;
   availableBrands: string[];
+  categoryBrands?: Array<{ name: string; count: number }>;
   minPrice: string;
   maxPrice: string;
   setPriceRange: (min: string, max: string) => void;
@@ -42,6 +43,7 @@ export default function BuyFilterBar({
   selectedBrand,
   setSelectedBrand,
   availableBrands,
+  categoryBrands = [],
   minPrice,
   maxPrice,
   setPriceRange,
@@ -184,6 +186,43 @@ export default function BuyFilterBar({
           </select>
         </div>
       </div>
+
+      {/* Category-Specific Brands Strip (appears after search/filter row when a category is selected) */}
+      {activeCategory !== "all" && categoryBrands.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-medium text-slate-500 shrink-0">
+            Brands:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedBrand("all")}
+            className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              selectedBrand === "all"
+                ? "bg-emerald-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            All
+          </button>
+          {categoryBrands.map((b) => {
+            const isSel = selectedBrand.toLowerCase() === b.name.toLowerCase();
+            return (
+              <button
+                key={b.name}
+                type="button"
+                onClick={() => setSelectedBrand(isSel ? "all" : b.name)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  isSel
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {b.name} <span className="opacity-70">({b.count})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Mobile Expandable Filter Panel */}
       {mobileFiltersOpen && (

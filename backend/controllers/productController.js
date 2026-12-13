@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Brand from "../models/Brand.js";
 import Category from "../models/Category.js";
+import ConditionRule, { DEFAULT_CONDITION_RULES } from "../models/ConditionRule.js";
 
 // Helper to format product populated brand back to string for frontend compatibility
 const formatProduct = (p) => {
@@ -280,6 +281,123 @@ export const deleteProduct = async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
     res.status(200).json({ message: "Product deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Ensure default condition rules exist in MongoDB without overwriting admin edits.
+ */
+async function ensureConditionRules() {
+  const count = await ConditionRule.countDocuments();
+  if (count === 0) {
+    await ConditionRule.insertMany(DEFAULT_CONDITION_RULES);
+  }
+  return ConditionRule.find({ isActive: { $ne: false } }).sort({ sortOrder: 1, key: 1 });
+}
+
+// @desc    Get configurable condition rules for trade-in valuation
+// @route   GET /api/products/conditions
+// @access  Public
+export const getConditionRules = async (req, res) => {
+  try {
+    const rules = await ensureConditionRules();
+    res.status(200).json(rules);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Update condition rules & multipliers
+// @route   PUT /api/products/conditions
+// @access  Admin
+export const updateConditionRules = async (req, res) => {
+  try {
+    const rules = Array.isArray(req.body?.rules) ? req.body.rules : req.body;
+    if (!Array.isArray(rules) || rules.length === 0) {
+      return res.status(400).json({ message: "Expected an array of condition rules." });
+    }
+
+    const updated = [];
+    for (let i = 0; i < rules.length; i++) {
+      const r = rules[i];
+      const key = String(r.key || "").trim().toLowerCase();
+      if (!key) continue;
+
+      const multiplier = Number(r.multiplier);
+      if (!Number.isFinite(multiplier) || multiplier < 0.05 || multiplier > 2.0) {
+        return res.status(400).json({ message: `Invalid multiplier for "${key}". Must be between 0.05 and 2.0.` });
+      }
+
+      const doc = await ConditionRule.findOneAndUpdate(
+        { key },
+        {
+          $set: {
+            label: String(r.label || key).trim(),
+            sublabel: String(r.sublabel || "").trim(),
+            badge: String(r.badge || "").trim(),
+            multiplier,
+            desc: String(r.desc || "").trim(),
+            roundingStep: Math.max(1, Number(r.roundingStep) || 10),
+            sortOrder: r.sortOrder !== undefined ? Number(r.sortOrder) : i + 1,
+            isActive: r.isActive !== false,
+          },
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
+      updated.push(doc);
+    }
+
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+// @desc    Calculate trade-in valuation quote server-side
+// @route   POST /api/products/calculate-quote
+// @access  Public
+export const calculateQuote = async (req, res) => {
+  try {
+    const { productId, storage, conditionKey, quantity = 1, basePrice: fallbackBasePrice, storageBoost: fallbackBoost } = req.body || {};
+
+    let basePrice = Number(fallbackBasePrice) || 0;
+    let storageBoost = Number(fallbackBoost) || 0;
+
+    if (productId && mongoose.Types.ObjectId.isValid(productId)) {
+      const product = await Product.findById(productId);
+      if (product) {
+        basePrice = Number(product.basePrice) || 0;
+        if (storage && Array.isArray(product.storages)) {
+          const matchedStorage = product.storages.find(
+            (s) => String(s.size).toLowerCase().trim() === String(storage).toLowerCase().trim()
+          );
+          storageBoost = matchedStorage ? Number(matchedStorage.priceBoost) || 0 : 0;
+        }
+      }
+    }
+
+    const rules = await ensureConditionRules();
+    const activeRule =
+      rules.find((r) => r.key === String(conditionKey || "flawless").toLowerCase().trim()) ||
+      rules[0];
+
+    const multiplier = activeRule ? Number(activeRule.multiplier) : 1.0;
+    const step = activeRule ? Number(activeRule.roundingStep) || 10 : 10;
+    const rawUnit = (basePrice + storageBoost) * multiplier;
+    const unitPrice = step > 1 ? Math.round(rawUnit / step) * step : Math.round(rawUnit);
+    const qty = Math.max(1, Number(quantity) || 1);
+
+    res.status(200).json({
+      basePrice,
+      storageBoost,
+      conditionKey: activeRule?.key || "flawless",
+      multiplier,
+      unitPrice,
+      quantity: qty,
+      totalPrice: unitPrice * qty,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

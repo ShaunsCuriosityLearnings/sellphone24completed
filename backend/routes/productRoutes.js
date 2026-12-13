@@ -7,6 +7,9 @@ import {
   deleteProduct,
   getHeroProduct,
   setHeroProduct,
+  getConditionRules,
+  updateConditionRules,
+  calculateQuote,
 } from "../controllers/productController.js";
 import { requireAdmin } from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/upload.js";
@@ -21,6 +24,9 @@ const uploadFields = upload.fields([
 
 router.get("/hero", getHeroProduct);
 router.post("/set-hero/:id", requireAdmin, setHeroProduct);
+router.get("/conditions", getConditionRules);
+router.put("/conditions", requireAdmin, updateConditionRules);
+router.post("/calculate-quote", calculateQuote);
 
 router.route("/")
   .get(getProducts)

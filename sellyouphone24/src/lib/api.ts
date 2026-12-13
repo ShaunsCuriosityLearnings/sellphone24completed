@@ -1,4 +1,4 @@
-import { CategoryType, BrandType, ProductType, BlogType, CartItemType, TestimonialType, SeoPageConfigType, BuyProductType, BuyOrderType, BuyInventoryUnitType } from "@/types";
+import { CategoryType, BrandType, ProductType, BlogType, CartItemType, TestimonialType, SeoPageConfigType, BuyProductType, BuyOrderType, BuyInventoryUnitType, ConditionRuleType } from "@/types";
 import { products as mockProducts, categories as mockCategories, brands as mockBrands, blogs as mockBlogs } from "@/data/mockData";
 import { mockBuyProducts } from "@/data/mockBuyProducts";
 
@@ -837,6 +837,39 @@ export const api = {
         ...(token ? { "Authorization": `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(backupData),
+    });
+  },
+
+  // --- CONDITION VALUATION RULES & SERVER-SIDE QUOTE ---
+  async getConditionRules(): Promise<ConditionRuleType[]> {
+    return safeFetch<ConditionRuleType[]>(`${API_BASE}/products/conditions`, {
+      method: "GET",
+    }, []);
+  },
+
+  async updateConditionRules(rules: ConditionRuleType[], token?: string): Promise<ConditionRuleType[]> {
+    return safeFetch<ConditionRuleType[]>(`${API_BASE}/products/conditions`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ rules }),
+    });
+  },
+
+  async calculateQuote(payload: {
+    productId?: string | number;
+    storage?: string;
+    conditionKey: string;
+    quantity?: number;
+    basePrice?: number;
+    storageBoost?: number;
+  }): Promise<{ unitPrice: number; totalPrice: number; multiplier: number; conditionKey: string }> {
+    return safeFetch<any>(`${API_BASE}/products/calculate-quote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
   },
 };

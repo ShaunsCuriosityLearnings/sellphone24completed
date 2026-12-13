@@ -21,7 +21,8 @@ export const getBuyProducts = async (req, res) => {
     if (status && status !== "all") {
       query.status = status;
     } else if (includeDrafts !== "true") {
-      query.status = { $ne: "draft" };
+      query.status = "published";
+      query.stock = { $gt: 0 };
     }
 
     // Filter by department / category
@@ -154,7 +155,7 @@ export const getBuyProductById = async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    if (req.query.includeDrafts !== "true" && product.status === "draft") {
+    if (req.query.includeDrafts !== "true" && (product.status === "draft" || product.status === "unavailable")) {
       return res.status(404).json({ message: "Product not found" });
     }
 
@@ -311,6 +312,11 @@ export const createBuyProduct = async (req, res) => {
         productData.brandRef = foundBrand._id;
         productData.brand = foundBrand.name;
       }
+    }
+
+    // Assign unique 4-digit productCode if not provided
+    if (!productData.productCode) {
+      productData.productCode = await generateUniqueProductCode();
     }
 
     // STRICT ISOLATION: creates exclusively in the BuyProduct collection
@@ -535,6 +541,87 @@ export const getBuyProductInventory = async (req, res) => {
 };
 
 /**
+ * Generate a unique 4-digit productCode (1000-9999) with exhaustion guard.
+ */
+export async function generateUniqueProductCode(excludeSet = null) {
+  let usedCodes = excludeSet;
+  if (!usedCodes) {
+    const existing = await BuyProduct.find({ productCode: { $exists: true, $ne: null } })
+      .select("productCode")
+      .lean();
+    usedCodes = new Set(existing.map((d) => String(d.productCode)));
+  }
+
+  if (usedCodes.size >= 9000) {
+    throw new Error("All 4-digit product codes (1000-9999) are exhausted.");
+  }
+
+  // Start sequentially after the highest existing numeric code for readability
+  let maxNum = 1000;
+  usedCodes.forEach((c) => {
+    const n = Number(c);
+    if (Number.isInteger(n) && n >= 1000 && n <= 9999 && n > maxNum) {
+      maxNum = n;
+    }
+  });
+
+  for (let offset = 1; offset <= 9000; offset++) {
+    const candidate = 1000 + ((maxNum - 1000 + offset) % 9000);
+    const codeStr = String(candidate);
+    if (!usedCodes.has(codeStr)) {
+      usedCodes.add(codeStr);
+      return codeStr;
+    }
+  }
+
+  throw new Error("Unable to allocate a unique 4-digit product code.");
+}
+
+/**
+ * Non-destructively assign 4-digit productCode to any existing BuyProduct missing one.
+ */
+export async function backfillBuyProductCodes() {
+  try {
+    const allProducts = await BuyProduct.find({})
+      .select("_id productCode")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const usedCodes = new Set(
+      allProducts.map((p) => p.productCode).filter(Boolean).map(String)
+    );
+    const missing = allProducts.filter((p) => !p.productCode);
+    if (missing.length === 0) return;
+
+    for (const doc of missing) {
+      const code = await generateUniqueProductCode(usedCodes);
+      await BuyProduct.updateOne({ _id: doc._id }, { $set: { productCode: code } });
+    }
+    console.log(`✅ Backfilled 4-digit productCode for ${missing.length} BuyProduct(s).`);
+  } catch (err) {
+    console.warn("⚠️ productCode backfill warning:", err.message);
+  }
+}
+
+const DEFAULT_FALLBACK_IMAGE = "/products/iphone-pro-max.jpg";
+
+function mergeUniqueProductImages(existingProduct, uploadedUrls = []) {
+  const existingPool = [
+    existingProduct?.images?.frontView,
+    existingProduct?.images?.sideView,
+    existingProduct?.images?.backView,
+    ...(Array.isArray(existingProduct?.gallery) ? existingProduct.gallery : []),
+  ];
+
+  const combined = [...existingPool, ...uploadedUrls]
+    .map((u) => String(u || "").trim())
+    .filter(Boolean);
+
+  const nonDefault = Array.from(new Set(combined.filter((u) => u !== DEFAULT_FALLBACK_IMAGE)));
+  return nonDefault;
+}
+
+/**
  * Process a single row from Google Sheets and upsert into BuyProduct.
  */
 async function processSheetRow(row) {
@@ -546,7 +633,60 @@ async function processSheetRow(row) {
   const imei = String(row.imei || "").replace(/\s+/g, "").trim();
   const sellingPrice = Number(String(row.sellingPrice ?? "").replace(/[^\d.]/g, ""));
   const customCondition = row.condition !== undefined && row.condition !== null ? String(row.condition).trim() : "";
+  const isSold = row.sold === true || String(row.sold).toLowerCase() === "true";
   const shouldLaunch = row.launch !== false;
+
+  // 0. Handle Sold checkbox first (marks unit sold & hides listing if 0 units remain in stock)
+  if (isSold) {
+    if (!imei && !srNo) {
+      throw new Error("Missing IMEI or Sr. No. to mark as sold");
+    }
+
+    const matchQuery = imei
+      ? { $or: [{ "inventoryUnits.imei": imei }, { "inventoryUnits.serialNumber": imei }] }
+      : { "inventoryUnits.srNo": srNo };
+
+    const existing = await BuyProduct.findOne(matchQuery).select("+inventoryUnits.serialNumber +inventoryUnits.imei");
+    if (!existing) {
+      return {
+        action: "not_found_for_sold",
+        title: rawItem || imei,
+        brand: "N/A",
+        category: "N/A",
+        stock: 0,
+        sold: true,
+        gallery: [],
+      };
+    }
+
+    const unit = existing.inventoryUnits.find(
+      (u) => (imei && (u.imei === imei || u.serialNumber === imei)) || (srNo && u.srNo === srNo)
+    );
+    if (unit) {
+      unit.status = "sold";
+    }
+
+    const inStockCount = existing.inventoryUnits.filter((u) => u.status === "in_stock").length;
+    existing.stock = inStockCount;
+    if (inStockCount === 0) {
+      existing.status = "unavailable";
+      existing.isAvailable = false;
+    }
+
+    await existing.save();
+    return {
+      action: "marked_sold",
+      productId: existing._id,
+      productCode: existing.productCode,
+      slug: existing.slug,
+      title: existing.title,
+      brand: existing.brand,
+      category: existing.category,
+      stock: existing.stock,
+      sold: true,
+      gallery: mergeUniqueProductImages(existing),
+    };
+  }
 
   if (!shouldLaunch) {
     if (!imei && !srNo) {
@@ -566,6 +706,7 @@ async function processSheetRow(row) {
         category: "N/A",
         stock: 0,
         published: false,
+        gallery: [],
       };
     }
 
@@ -587,12 +728,14 @@ async function processSheetRow(row) {
     return {
       action: "unpublished_unit",
       productId: existing._id,
+      productCode: existing.productCode,
       slug: existing.slug,
       title: existing.title,
       brand: existing.brand,
       category: existing.category,
       stock: existing.stock,
       published: existing.status === "published",
+      gallery: mergeUniqueProductImages(existing),
     };
   }
 
@@ -605,14 +748,31 @@ async function processSheetRow(row) {
   const parsed = parseSheetItem(rawItem);
   const { brand, brandRef, category } = await resolveBrandAndCategory(parsed.brand, parsed.category);
 
-  // Upload image to Cloudinary if URL or Base64 provided from Google Sheet
-  let uploadedImageUrl = null;
-  if (row.imageBase64 || row.imageUrl) {
-    uploadedImageUrl = await uploadSheetImageToCloudinary({
-      imageBase64: row.imageBase64,
-      imageUrl: row.imageUrl,
+  // Upload multiple images to Cloudinary (supports row.images[] or legacy imageUrl/imageBase64)
+  const imageInputs = [];
+  if (Array.isArray(row.images)) {
+    row.images.forEach((img) => {
+      if (typeof img === "string" && img.trim()) {
+        imageInputs.push({ imageUrl: img.trim() });
+      } else if (img && (img.imageBase64 || img.imageUrl)) {
+        imageInputs.push({ imageBase64: img.imageBase64, imageUrl: img.imageUrl });
+      }
+    });
+  }
+  if (imageInputs.length === 0 && (row.imageBase64 || row.imageUrl)) {
+    imageInputs.push({ imageBase64: row.imageBase64, imageUrl: row.imageUrl });
+  }
+
+  const uploadedUrls = [];
+  for (const imgInput of imageInputs) {
+    const url = await uploadSheetImageToCloudinary({
+      imageBase64: imgInput.imageBase64,
+      imageUrl: imgInput.imageUrl,
       slug: parsed.slug,
     });
+    if (url && !uploadedUrls.includes(url)) {
+      uploadedUrls.push(url);
+    }
   }
 
   // 1. Check if this IMEI already exists in any BuyProduct
@@ -643,13 +803,23 @@ async function processSheetRow(row) {
     if (brandRef) existingByImei.brandRef = brandRef;
     existingByImei.category = category;
 
-    if (uploadedImageUrl) {
-      existingByImei.images = {
-        ...existingByImei.images,
-        frontView: uploadedImageUrl,
-        sideView: existingByImei.images?.sideView || uploadedImageUrl,
-        backView: existingByImei.images?.backView || uploadedImageUrl,
-      };
+    if (uploadedUrls.length > 0) {
+      const mergedGallery = mergeUniqueProductImages(existingByImei, uploadedUrls);
+      existingByImei.gallery = mergedGallery;
+      if (mergedGallery.length > 0) {
+        existingByImei.images = {
+          frontView: mergedGallery[0],
+          sideView: existingByImei.images?.sideView && existingByImei.images.sideView !== DEFAULT_FALLBACK_IMAGE
+            ? existingByImei.images.sideView
+            : (mergedGallery[1] || mergedGallery[0]),
+          backView: existingByImei.images?.backView && existingByImei.images.backView !== DEFAULT_FALLBACK_IMAGE
+            ? existingByImei.images.backView
+            : (mergedGallery[2] || mergedGallery[0]),
+        };
+      }
+    }
+    if (!existingByImei.productCode) {
+      existingByImei.productCode = await generateUniqueProductCode();
     }
 
     const unit = existingByImei.inventoryUnits.find(
@@ -670,15 +840,18 @@ async function processSheetRow(row) {
     existingByImei.stock = inStockCount || existingByImei.inventoryUnits.length;
 
     await existingByImei.save();
+    const finalGallery = mergeUniqueProductImages(existingByImei);
     return {
       action: "updated_existing_imei",
       productId: existingByImei._id,
+      productCode: existingByImei.productCode,
       slug: existingByImei.slug,
       title: existingByImei.title,
       brand: existingByImei.brand,
       category: existingByImei.category,
       stock: existingByImei.stock,
-      imageUploaded: Boolean(uploadedImageUrl),
+      imageUploaded: uploadedUrls.length > 0,
+      gallery: finalGallery,
     };
   }
 
@@ -717,31 +890,46 @@ async function processSheetRow(row) {
     existingProduct.category = category;
     if (customCondition) existingProduct.condition = customCondition;
 
-    if (uploadedImageUrl) {
-      existingProduct.images = {
-        ...existingProduct.images,
-        frontView: uploadedImageUrl,
-        sideView: existingProduct.images?.sideView || uploadedImageUrl,
-        backView: existingProduct.images?.backView || uploadedImageUrl,
-      };
+    if (uploadedUrls.length > 0) {
+      const mergedGallery = mergeUniqueProductImages(existingProduct, uploadedUrls);
+      existingProduct.gallery = mergedGallery;
+      if (mergedGallery.length > 0) {
+        existingProduct.images = {
+          frontView: mergedGallery[0],
+          sideView: existingProduct.images?.sideView && existingProduct.images.sideView !== DEFAULT_FALLBACK_IMAGE
+            ? existingProduct.images.sideView
+            : (mergedGallery[1] || mergedGallery[0]),
+          backView: existingProduct.images?.backView && existingProduct.images.backView !== DEFAULT_FALLBACK_IMAGE
+            ? existingProduct.images.backView
+            : (mergedGallery[2] || mergedGallery[0]),
+        };
+      }
+    }
+    if (!existingProduct.productCode) {
+      existingProduct.productCode = await generateUniqueProductCode();
     }
 
     await existingProduct.save();
+    const finalGallery = mergeUniqueProductImages(existingProduct);
     return {
       action: "added_unit_to_existing_product",
       productId: existingProduct._id,
+      productCode: existingProduct.productCode,
       slug: existingProduct.slug,
       title: existingProduct.title,
       brand: existingProduct.brand,
       category: existingProduct.category,
       stock: existingProduct.stock,
-      imageUploaded: Boolean(uploadedImageUrl),
+      imageUploaded: uploadedUrls.length > 0,
+      gallery: finalGallery,
     };
   }
 
   // 3. Create a brand new published BuyProduct
-  const frontImage = uploadedImageUrl || "/products/iphone-pro-max.jpg";
+  const productCode = await generateUniqueProductCode();
+  const frontImage = uploadedUrls[0] || DEFAULT_FALLBACK_IMAGE;
   const created = new BuyProduct({
+    productCode,
     title: parsed.title,
     brand,
     brandRef: brandRef || undefined,
@@ -757,12 +945,13 @@ async function processSheetRow(row) {
     selectedStorage: parsed.selectedStorage,
     images: {
       frontView: frontImage,
-      sideView: frontImage,
-      backView: frontImage,
+      sideView: uploadedUrls[1] || frontImage,
+      backView: uploadedUrls[2] || frontImage,
     },
+    gallery: uploadedUrls,
     description: (row.description && String(row.description).trim())
       ? String(row.description).trim()
-      : `${parsed.title} verified and tested by SellPhoneCash Dubai. Includes 12-month store warranty.`,
+      : `${parsed.title} verified and tested by SellPhoneCash Dubai.`,
     stock: 1,
     inventoryUnits: [newUnit],
     status: "published",
@@ -775,12 +964,14 @@ async function processSheetRow(row) {
   return {
     action: "created_new_product",
     productId: created._id,
+    productCode: created.productCode,
     slug: created.slug,
     title: created.title,
     brand: created.brand,
     category: created.category,
     stock: created.stock,
-    imageUploaded: Boolean(uploadedImageUrl),
+    imageUploaded: uploadedUrls.length > 0,
+    gallery: uploadedUrls,
   };
 }
 

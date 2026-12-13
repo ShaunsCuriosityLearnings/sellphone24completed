@@ -30,6 +30,7 @@ import buyOrderRoutes from "./routes/buyOrderRoutes.js";
 import buyCategoryRoutes from "./routes/buyCategoryRoutes.js";
 import buyBrandRoutes from "./routes/buyBrandRoutes.js";
 import buyDatabaseRoutes from "./routes/buyDatabaseRoutes.js";
+import { backfillBuyProductCodes } from "./controllers/buyProductController.js";
 
 if (!process.env.CLERK_PUBLISHABLE_KEY && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
   process.env.CLERK_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -128,6 +129,7 @@ const startServer = async () => {
   try {
     await connectToMongoDB();
     await checkAndAutoRestoreDB();
+    await backfillBuyProductCodes();
     app.listen(PORT, () => {
       console.log(`🚀 SellYourPhone24 backend running on http://localhost:${PORT}`);
     });

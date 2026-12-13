@@ -51,6 +51,7 @@ function handleSheetEdit(e) {
   if (!colMap.launch) return;
 
   const isLaunchCol = col === colMap.launch;
+  const isSoldCol = colMap.sold && col === colMap.sold;
   const editableDataCols = [
     colMap.srNo,
     colMap.date,
@@ -63,11 +64,12 @@ function handleSheetEdit(e) {
   ].filter(Boolean);
   const isDataCol = editableDataCols.includes(col);
 
-  if (!isLaunchCol && !isDataCol) return;
+  if (!isLaunchCol && !isSoldCol && !isDataCol) return;
 
-  // Trigger sync when Launch is checked/unchecked OR when a data column is edited on a launched row
+  // Trigger sync when Sold is toggled, Launch is toggled, or a data column is edited on a launched row
   const isLaunched = sheet.getRange(row, colMap.launch).getValue() === true;
-  if (!isLaunchCol && !isLaunched) return;
+  const isSold = colMap.sold ? sheet.getRange(row, colMap.sold).getValue() === true : false;
+  if (!isLaunchCol && !isSoldCol && !isLaunched && !isSold) return;
 
   syncSingleRow(sheet, row, colMap);
 }
@@ -235,13 +237,26 @@ function syncSingleRow(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
     const firstResult = Array.isArray(body.results) ? body.results[0] : null;
 
     if (code >= 200 && code < 300 && body.success && firstResult && firstResult.ok) {
+      // Write complete deduplicated image URL collection back to the Image column
+      if (colMap.image && Array.isArray(firstResult.gallery) && firstResult.gallery.length > 0) {
+        const imgCell = sheet.getRange(row, colMap.image);
+        imgCell.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+        imgCell.setValue(firstResult.gallery.join("\n"));
+      }
+
+      if (firstResult.sold) {
+        const msg = `🔴 Sold (Hidden) | Stock: ${firstResult.stock}`;
+        if (statusCell) statusCell.setValue(msg);
+        return true;
+      }
       if (payload.launch === false) {
         const msg = `⏸️ Unpublished (Hidden) | Stock: ${firstResult.stock}`;
         if (statusCell) statusCell.setValue(msg);
         return true;
       }
       const imgTag = firstResult.imageUploaded ? " + Img" : "";
-      const msg = `✅ Published (${firstResult.brand} / ${firstResult.category}${imgTag}) | Stock: ${firstResult.stock}`;
+      const codeTag = firstResult.productCode ? `#${firstResult.productCode} ` : "";
+      const msg = `✅ Published ${codeTag}(${firstResult.brand} / ${firstResult.category}${imgTag}) | Stock: ${firstResult.stock}`;
       if (statusCell) statusCell.setValue(msg);
       return true;
     }
@@ -278,7 +293,9 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
   const condition = getDisplay(colMap.condition);
   const description = getDisplay(colMap.description);
   const launch = colMap.launch ? getRaw(colMap.launch) === true : true;
+  const sold = colMap.sold ? getRaw(colMap.sold) === true : false;
 
+  const images = [];
   let imageUrl = "";
   let imageBase64 = "";
 
@@ -288,17 +305,27 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
 
     // Handle Google Sheets CellImage inserted via URL
     if (rawImg && typeof rawImg === "object" && typeof rawImg.getUrl === "function") {
-      imageUrl = rawImg.getUrl() || "";
-    } else if (displayImg) {
-      const driveFileId = extractDriveFileId(displayImg);
-      if (driveFileId) {
-        const blob = DriveApp.getFileById(driveFileId).getBlob();
-        const mime = blob.getContentType() || "image/jpeg";
-        const b64 = Utilities.base64Encode(blob.getBytes());
-        imageBase64 = `data:${mime};base64,${b64}`;
-      } else if (/^https?:\/\//i.test(displayImg)) {
-        imageUrl = displayImg;
+      const u = rawImg.getUrl() || "";
+      if (u) {
+        imageUrl = u;
+        images.push({ imageUrl: u });
       }
+    } else if (displayImg) {
+      const entries = displayImg.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+      entries.forEach((entry) => {
+        const driveFileId = extractDriveFileId(entry);
+        if (driveFileId) {
+          const blob = DriveApp.getFileById(driveFileId).getBlob();
+          const mime = blob.getContentType() || "image/jpeg";
+          const b64 = Utilities.base64Encode(blob.getBytes());
+          const dataUri = `data:${mime};base64,${b64}`;
+          if (!imageBase64) imageBase64 = dataUri;
+          images.push({ imageBase64: dataUri });
+        } else if (/^https?:\/\//i.test(entry)) {
+          if (!imageUrl) imageUrl = entry;
+          images.push({ imageUrl: entry });
+        }
+      });
     }
   }
 
@@ -311,6 +338,8 @@ function buildRowPayload(sheet, row, colMap, preloadedRaw, preloadedDisplay) {
     condition,
     description,
     launch,
+    sold,
+    images,
     imageUrl,
     imageBase64,
   };
@@ -368,6 +397,7 @@ function getColumnMap(sheet) {
       else if (key === "sellingprice" || key === "price") map.sellingPrice = col;
       else if (key === "condition" || key === "physicalcondition" || key === "grade") map.condition = col;
       else if (key === "description" || key === "desc" || key === "details") map.description = col;
+      else if (key === "sold" || key === "issold") map.sold = col;
       else if (key === "launch" || key === "publish") map.launch = col;
       else if (key === "syncstatus" || key === "status") map.syncStatus = col;
     });
@@ -402,6 +432,22 @@ function setupColumns() {
   if (!colMap.syncStatus) {
     sheet.getRange(hRow, nextCol).setValue("Sync Status").setFontWeight("bold");
     colMap.syncStatus = nextCol;
+    nextCol++;
+  }
+
+  if (!colMap.sold) {
+    sheet.getRange(hRow, nextCol).setValue("Sold").setFontWeight("bold");
+    colMap.sold = nextCol;
+  }
+
+  // Ensure checkboxes exist below the Sold header even if the header was typed manually
+  if (colMap.sold) {
+    const dataRows = Math.max(sheet.getMaxRows() - hRow, 1);
+    const soldRange = sheet.getRange(hRow + 1, colMap.sold, dataRows, 1);
+    const firstValidation = soldRange.getDataValidation();
+    if (!firstValidation || firstValidation.getCriteriaType() !== SpreadsheetApp.DataValidationCriteria.CHECKBOX) {
+      soldRange.insertCheckboxes();
+    }
   }
 
   SpreadsheetApp.getUi().alert("Columns are ready! Check the Launch box on any row to publish.");

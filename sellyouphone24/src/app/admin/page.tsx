@@ -169,7 +169,9 @@ export default function AdminPage() {
   const { isLoaded, isSignedIn, user } = useUser();
   const { getToken } = useAuth();
   
-  const [activeTab, setActiveTab] = useState<"showcase" | "buy-phones" | "seo-pages" | "analytics" | "orders" | "products" | "add-product" | "brands" | "categories" | "blogs" | "testimonials" | "database">("showcase");
+  const [activeTab, setActiveTab] = useState<"showcase" | "buy-phones" | "conditions" | "seo-pages" | "analytics" | "orders" | "products" | "add-product" | "brands" | "categories" | "blogs" | "testimonials" | "database">("showcase");
+  const [conditionRules, setConditionRules] = useState<Array<{ key: string; label: string; sublabel?: string; badge?: string; multiplier: number; desc?: string; roundingStep?: number; sortOrder?: number }>>([]);
+  const [savingConditions, setSavingConditions] = useState(false);
   const [orders, setOrders] = useState<OrderType[]>([]);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [products, setProducts] = useState<ProductType[]>([]);
@@ -341,14 +343,18 @@ export default function AdminPage() {
   const loadData = async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const [fetchedOrders, fetchedProducts, fetchedCategories, fetchedBrands, fetchedBlogs, fetchedTestimonials] = await Promise.all([
+      const [fetchedOrders, fetchedProducts, fetchedCategories, fetchedBrands, fetchedBlogs, fetchedTestimonials, fetchedConditions] = await Promise.all([
         api.getOrders(),
         api.getProducts(),
         api.getCategories(),
         api.getBrands(),
         api.getBlogs(),
-        api.getTestimonials()
+        api.getTestimonials(),
+        api.getConditionRules().catch(() => [])
       ]);
+      if (Array.isArray(fetchedConditions) && fetchedConditions.length > 0) {
+        setConditionRules(fetchedConditions);
+      }
       
       setOrders(fetchedOrders);
       setProducts(fetchedProducts);
@@ -1014,6 +1020,15 @@ export default function AdminPage() {
             </button>
 
             <button
+              onClick={() => setActiveTab("conditions")}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition flex items-center gap-1.5 text-xs ${
+                activeTab === "conditions" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Sliders size={13} /> Condition Multipliers
+            </button>
+
+            <button
               onClick={() => setActiveTab("seo-pages")}
               className={`px-3 py-1.5 rounded-lg font-semibold transition flex items-center gap-1.5 text-xs ${
                 activeTab === "seo-pages" ? "bg-slate-900 text-white shadow-sm" : "text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200"
@@ -1146,6 +1161,117 @@ export default function AdminPage() {
                   </Link>
                 </div>
                 <BuyProductManager products={products} token={user ? undefined : undefined} />
+              </div>
+            )}
+
+            {/* CONDITION MULTIPLIERS CONFIG TAB */}
+            {activeTab === "conditions" && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-950">Trade-In Condition Multipliers</h2>
+                    <p className="text-xs text-slate-500">
+                      Configure the backend payout multipliers (e.g. 1.0 = 100%, 0.85 = 85%) used to calculate customer quotes.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingConditions || conditionRules.length === 0}
+                    onClick={async () => {
+                      setSavingConditions(true);
+                      try {
+                        const token = await getToken();
+                        const updated = await api.updateConditionRules(conditionRules, token || undefined);
+                        if (Array.isArray(updated) && updated.length > 0) {
+                          setConditionRules(updated);
+                        }
+                        toast.success("Condition multipliers updated on backend!");
+                      } catch (err: any) {
+                        toast.error(err?.message || "Failed to update condition rules");
+                      } finally {
+                        setSavingConditions(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    {savingConditions ? "Saving..." : "Save Condition Multipliers"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {conditionRules.map((rule, idx) => (
+                    <div key={rule.key} className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                          {rule.key}
+                        </span>
+                        <span className="text-xs font-bold text-slate-700">
+                          {Math.round(Number(rule.multiplier || 0) * 100)}% of base
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-600 block mb-1">Label</label>
+                          <input
+                            type="text"
+                            value={rule.label}
+                            onChange={(e) =>
+                              setConditionRules((prev) =>
+                                prev.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r))
+                              )
+                            }
+                            className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-600 block mb-1">Multiplier (0.05 – 2.0)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.05"
+                            max="2.0"
+                            value={rule.multiplier}
+                            onChange={(e) =>
+                              setConditionRules((prev) =>
+                                prev.map((r, i) => (i === idx ? { ...r, multiplier: Number(e.target.value) } : r))
+                              )
+                            }
+                            className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-600 block mb-1">Sublabel</label>
+                        <input
+                          type="text"
+                          value={rule.sublabel || ""}
+                          onChange={(e) =>
+                            setConditionRules((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, sublabel: e.target.value } : r))
+                            )
+                          }
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-semibold text-slate-600 block mb-1">Description</label>
+                        <textarea
+                          rows={2}
+                          value={rule.desc || ""}
+                          onChange={(e) =>
+                            setConditionRules((prev) =>
+                              prev.map((r, i) => (i === idx ? { ...r, desc: e.target.value } : r))
+                            )
+                          }
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
