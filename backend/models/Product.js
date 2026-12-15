@@ -53,7 +53,21 @@ const productSchema = new mongoose.Schema({
   isHeroProduct: {
     type: Boolean,
     default: false,
-  }
+  },
+  useCustomConditions: {
+    type: Boolean,
+    default: false,
+  },
+  conditionOverrides: [
+    {
+      key: { type: String, required: true, trim: true, lowercase: true },
+      label: { type: String, trim: true },
+      sublabel: { type: String, trim: true },
+      desc: { type: String, trim: true },
+      multiplier: { type: Number, min: 0.05, max: 2.0 },
+      isActive: { type: Boolean, default: true },
+    }
+  ],
 }, { timestamps: true });
 
 export default mongoose.model("Product", productSchema);

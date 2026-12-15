@@ -180,6 +180,28 @@ export const setHeroProduct = async (req, res) => {
   }
 };
 
+function sanitizeAndValidateOverrides(rawOverrides) {
+  if (!Array.isArray(rawOverrides)) {
+    throw new Error("conditionOverrides must be an array.");
+  }
+  return rawOverrides.map((o) => {
+    const key = String(o?.key || "").trim().toLowerCase();
+    if (!key) throw new Error("Each condition override must include a valid key.");
+    const multiplier = Number(o?.multiplier);
+    if (!Number.isFinite(multiplier) || multiplier < 0.05 || multiplier > 2.0) {
+      throw new Error(`Invalid override multiplier for "${key}". Must be between 0.05 and 2.0.`);
+    }
+    return {
+      key,
+      label: o?.label ? String(o.label).trim() : undefined,
+      sublabel: o?.sublabel ? String(o.sublabel).trim() : undefined,
+      desc: o?.desc ? String(o.desc).trim() : undefined,
+      multiplier,
+      isActive: o?.isActive !== false,
+    };
+  });
+}
+
 // @desc    Create new product
 // @route   POST /api/products
 // @access  Admin
@@ -188,11 +210,21 @@ export const createProduct = async (req, res) => {
     let data = { ...req.body };
     
     // Parse arrays sent as JSON strings via FormData
-    ['storages', 'colors'].forEach(field => {
+    ['storages', 'colors', 'conditionOverrides'].forEach(field => {
       if (typeof data[field] === 'string') {
-        try { data[field] = JSON.parse(data[field]); } catch (e) {}
+        try { data[field] = JSON.parse(data[field]); } catch (e) {
+          if (field === 'conditionOverrides') {
+            return res.status(400).json({ message: "Malformed conditionOverrides JSON." });
+          }
+        }
       }
     });
+    if (data.useCustomConditions !== undefined) {
+      data.useCustomConditions = data.useCustomConditions === true || data.useCustomConditions === "true";
+    }
+    if (data.conditionOverrides !== undefined) {
+      data.conditionOverrides = sanitizeAndValidateOverrides(data.conditionOverrides);
+    }
 
     if (String(data.isLivePrice) === "true") {
       const liveCount = await Product.countDocuments({ isLivePrice: true });
@@ -229,11 +261,21 @@ export const updateProduct = async (req, res) => {
     let dataToUpdate = { ...req.body };
 
     // Parse arrays sent as JSON strings via FormData
-    ['storages', 'colors'].forEach(field => {
+    ['storages', 'colors', 'conditionOverrides'].forEach(field => {
       if (typeof dataToUpdate[field] === 'string') {
-        try { dataToUpdate[field] = JSON.parse(dataToUpdate[field]); } catch (e) {}
+        try { dataToUpdate[field] = JSON.parse(dataToUpdate[field]); } catch (e) {
+          if (field === 'conditionOverrides') {
+            return res.status(400).json({ message: "Malformed conditionOverrides JSON." });
+          }
+        }
       }
     });
+    if (dataToUpdate.useCustomConditions !== undefined) {
+      dataToUpdate.useCustomConditions = dataToUpdate.useCustomConditions === true || dataToUpdate.useCustomConditions === "true";
+    }
+    if (dataToUpdate.conditionOverrides !== undefined) {
+      dataToUpdate.conditionOverrides = sanitizeAndValidateOverrides(dataToUpdate.conditionOverrides);
+    }
 
     if (String(dataToUpdate.isLivePrice) === "true") {
       const existingProduct = await Product.findById(id);
@@ -364,13 +406,14 @@ export const calculateQuote = async (req, res) => {
 
     let basePrice = Number(fallbackBasePrice) || 0;
     let storageBoost = Number(fallbackBoost) || 0;
+    let matchedProduct = null;
 
     if (productId && mongoose.Types.ObjectId.isValid(productId)) {
-      const product = await Product.findById(productId);
-      if (product) {
-        basePrice = Number(product.basePrice) || 0;
-        if (storage && Array.isArray(product.storages)) {
-          const matchedStorage = product.storages.find(
+      matchedProduct = await Product.findById(productId);
+      if (matchedProduct) {
+        basePrice = Number(matchedProduct.basePrice) || 0;
+        if (storage && Array.isArray(matchedProduct.storages)) {
+          const matchedStorage = matchedProduct.storages.find(
             (s) => String(s.size).toLowerCase().trim() === String(storage).toLowerCase().trim()
           );
           storageBoost = matchedStorage ? Number(matchedStorage.priceBoost) || 0 : 0;
@@ -379,12 +422,26 @@ export const calculateQuote = async (req, res) => {
     }
 
     const rules = await ensureConditionRules();
-    const activeRule =
-      rules.find((r) => r.key === String(conditionKey || "flawless").toLowerCase().trim()) ||
-      rules[0];
+    const targetKey = String(conditionKey || "flawless").toLowerCase().trim();
+    const globalRule = rules.find((r) => r.key === targetKey) || rules[0];
 
-    const multiplier = activeRule ? Number(activeRule.multiplier) : 1.0;
-    const step = activeRule ? Number(activeRule.roundingStep) || 10 : 10;
+    let multiplier = globalRule ? Number(globalRule.multiplier) : 1.0;
+    const step = globalRule ? Number(globalRule.roundingStep) || 10 : 10;
+
+    if (matchedProduct?.useCustomConditions && Array.isArray(matchedProduct.conditionOverrides)) {
+      const override = matchedProduct.conditionOverrides.find(
+        (o) => String(o.key).toLowerCase().trim() === targetKey
+      );
+      if (override) {
+        if (override.isActive === false) {
+          return res.status(400).json({ message: `Condition tier "${targetKey}" is disabled for this product.` });
+        }
+        if (Number.isFinite(Number(override.multiplier))) {
+          multiplier = Number(override.multiplier);
+        }
+      }
+    }
+
     const rawUnit = (basePrice + storageBoost) * multiplier;
     const unitPrice = step > 1 ? Math.round(rawUnit / step) * step : Math.round(rawUnit);
     const qty = Math.max(1, Number(quantity) || 1);
@@ -392,8 +449,9 @@ export const calculateQuote = async (req, res) => {
     res.status(200).json({
       basePrice,
       storageBoost,
-      conditionKey: activeRule?.key || "flawless",
+      conditionKey: globalRule?.key || targetKey,
       multiplier,
+      isCustomOverride: Boolean(matchedProduct?.useCustomConditions),
       unitPrice,
       quantity: qty,
       totalPrice: unitPrice * qty,

@@ -55,19 +55,42 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
 
   useEffect(() => {
     api.getConditionRules().then((rules) => {
-      if (Array.isArray(rules) && rules.length > 0) {
-        setConditionList(
-          rules.map((r) => ({
+      const source = Array.isArray(rules) && rules.length > 0
+        ? rules.map((r) => ({
             id: r.key,
             name: r.label,
             slug: r.key,
             multiplier: r.multiplier,
             description: r.desc || r.sublabel || "",
+            roundingStep: r.roundingStep || 10,
+            isActive: r.isActive !== false,
           }))
-        );
+        : defaultConditions.map((c) => ({ ...c, roundingStep: 10, isActive: true }));
+
+      if (product.useCustomConditions && Array.isArray(product.conditionOverrides) && product.conditionOverrides.length > 0) {
+        const merged = source
+          .map((c) => {
+            const ov = product.conditionOverrides!.find((o) => o.key === c.slug);
+            if (!ov) return c;
+            return {
+              ...c,
+              name: ov.label || c.name,
+              multiplier: typeof ov.multiplier === "number" ? ov.multiplier : c.multiplier,
+              description: ov.desc || ov.sublabel || c.description,
+              isActive: ov.isActive !== false,
+            };
+          })
+          .filter((c) => c.isActive !== false);
+        const finalList = merged.length > 0 ? merged : source;
+        setConditionList(finalList);
+        if (!finalList.some((c) => c.slug === selectedCondition)) {
+          setSelectedCondition(finalList[0].slug);
+        }
+      } else {
+        setConditionList(source);
       }
     }).catch(() => {});
-  }, []);
+  }, [product.useCustomConditions, product.conditionOverrides]);
 
   // Retrieve selected condition multiplier
   const activeCondition = conditionList.find((c) => c.slug === selectedCondition) || conditionList[0];
@@ -76,7 +99,8 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
   // Calculate live expected payout quote (backend authoritative with local fallback)
   const basePrice = product.basePrice;
   const storageBoost = product.storages.find((s) => s.size === selectedStorage)?.priceBoost || 0;
-  const fallbackUnitPrice = Math.round((basePrice + storageBoost) * conditionMultiplier);
+  const step = (activeCondition as any).roundingStep || 10;
+  const fallbackUnitPrice = Math.round(((basePrice + storageBoost) * conditionMultiplier) / step) * step;
   const [serverUnitPrice, setServerUnitPrice] = useState<number | null>(null);
 
   useEffect(() => {

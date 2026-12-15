@@ -110,11 +110,32 @@ export default function ModelValuationWidget({ product, modelName, brand }: Prop
 
   useEffect(() => {
     api.getConditionRules().then((rules) => {
-      if (Array.isArray(rules) && rules.length > 0) {
-        setConditionRules(rules);
+      const baseRules: ConditionRuleType[] = Array.isArray(rules) && rules.length > 0 ? rules : CONDITIONS;
+      if (product.useCustomConditions && Array.isArray(product.conditionOverrides) && product.conditionOverrides.length > 0) {
+        const merged: ConditionRuleType[] = baseRules
+          .map((r) => {
+            const ov = product.conditionOverrides!.find((o) => o.key === r.key);
+            if (!ov) return r;
+            return {
+              ...r,
+              label: ov.label || r.label,
+              sublabel: ov.sublabel || r.sublabel,
+              desc: ov.desc || r.desc,
+              multiplier: typeof ov.multiplier === "number" ? ov.multiplier : r.multiplier,
+              isActive: ov.isActive !== false,
+            };
+          })
+          .filter((r) => r.isActive !== false);
+        const finalRules = merged.length > 0 ? merged : baseRules;
+        setConditionRules(finalRules);
+        if (!finalRules.some((r) => r.key === selectedCondition)) {
+          setSelectedCondition(finalRules[0].key);
+        }
+      } else {
+        setConditionRules(baseRules);
       }
     }).catch(() => {});
-  }, []);
+  }, [product.useCustomConditions, product.conditionOverrides]);
 
   const basePrice = product.basePrice || 2800;
   const storageBoost = selectedStorage.priceBoost || 0;

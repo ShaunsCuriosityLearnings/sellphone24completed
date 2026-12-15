@@ -28,6 +28,8 @@ export type ProductType = {
   isLivePrice?: boolean;
   isHeroProduct?: boolean;
   slug?: string;
+  useCustomConditions?: boolean;
+  conditionOverrides?: ConditionRuleType[];
 };
 
 export type ProductsType = ProductType[];

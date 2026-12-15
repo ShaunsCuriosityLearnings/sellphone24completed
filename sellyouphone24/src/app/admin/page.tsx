@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { CategoryType, ProductType, BrandType, BlogType, TestimonialType } from "@/types";
+import { CategoryType, ProductType, BrandType, BlogType, TestimonialType, ConditionRuleType } from "@/types";
 import { autoFormatPlainTextToMarkdown, parseMarkdownToHtml } from "@/lib/markdown";
 import { toast } from "react-toastify";
 import { useUser, useAuth, SignIn, SignOutButton } from "@clerk/nextjs";
@@ -170,7 +170,7 @@ export default function AdminPage() {
   const { getToken } = useAuth();
   
   const [activeTab, setActiveTab] = useState<"showcase" | "buy-phones" | "conditions" | "seo-pages" | "analytics" | "orders" | "products" | "add-product" | "brands" | "categories" | "blogs" | "testimonials" | "database">("showcase");
-  const [conditionRules, setConditionRules] = useState<Array<{ key: string; label: string; sublabel?: string; badge?: string; multiplier: number; desc?: string; roundingStep?: number; sortOrder?: number }>>([]);
+  const [conditionRules, setConditionRules] = useState<ConditionRuleType[]>([]);
   const [savingConditions, setSavingConditions] = useState(false);
   const [orders, setOrders] = useState<OrderType[]>([]);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
@@ -288,6 +288,8 @@ export default function AdminPage() {
     },
     isPopular: false,
     isLivePrice: false,
+    useCustomConditions: false,
+    conditionOverrides: [] as Array<{ key: string; label: string; sublabel?: string; desc?: string; multiplier: number; isActive?: boolean }>,
   });
 
   // RAM & Custom Spec Builder state
@@ -488,6 +490,8 @@ export default function AdminPage() {
       images: { frontView: "", sideView: "", backView: "" },
       isPopular: false,
       isLivePrice: false,
+      useCustomConditions: false,
+      conditionOverrides: [],
     });
     setActiveTab("add-product");
   };
@@ -508,6 +512,24 @@ export default function AdminPage() {
       images: product.images || { frontView: "", sideView: "", backView: "" },
       isPopular: Boolean(product.isPopular),
       isLivePrice: Boolean(product.isLivePrice),
+      useCustomConditions: Boolean(product.useCustomConditions),
+      conditionOverrides: Array.isArray(product.conditionOverrides) && product.conditionOverrides.length > 0
+        ? product.conditionOverrides.map((o) => ({
+            key: o.key,
+            label: o.label || o.key,
+            sublabel: o.sublabel || "",
+            desc: o.desc || "",
+            multiplier: Number(o.multiplier ?? 1.0),
+            isActive: o.isActive !== false,
+          }))
+        : conditionRules.map((r) => ({
+            key: r.key,
+            label: r.label,
+            sublabel: r.sublabel || "",
+            desc: r.desc || "",
+            multiplier: Number(r.multiplier),
+            isActive: r.isActive !== false,
+          })),
     });
 
     setActiveTab("add-product");
@@ -527,6 +549,8 @@ export default function AdminPage() {
       images: { frontView: "", sideView: "", backView: "" },
       isPopular: false,
       isLivePrice: false,
+      useCustomConditions: false,
+      conditionOverrides: [],
     });
     setActiveTab("products");
   };
@@ -581,6 +605,11 @@ export default function AdminPage() {
       fd.append("shortDescription", newProduct.shortDescription.trim());
       fd.append("isPopular", String(newProduct.isPopular));
       fd.append("isLivePrice", String(newProduct.isLivePrice));
+      fd.append("useCustomConditions", String(newProduct.useCustomConditions));
+      fd.append(
+        "conditionOverrides",
+        JSON.stringify(newProduct.useCustomConditions ? newProduct.conditionOverrides : [])
+      );
       
       if (newProduct.images.frontView instanceof File) fd.append("images[frontView]", newProduct.images.frontView);
       else if (newProduct.images.frontView) fd.append("images[frontView]", newProduct.images.frontView);
@@ -2076,6 +2105,112 @@ export default function AdminPage() {
                         </div>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Product-Level Condition Multipliers Override */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <label className="text-xs font-bold text-slate-900 flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={newProduct.useCustomConditions}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setNewProduct((prev) => ({
+                                ...prev,
+                                useCustomConditions: checked,
+                                conditionOverrides:
+                                  checked && prev.conditionOverrides.length === 0
+                                    ? conditionRules.map((r) => ({
+                                        key: r.key,
+                                        label: r.label,
+                                        sublabel: r.sublabel || "",
+                                        desc: r.desc || "",
+                                        multiplier: Number(r.multiplier),
+                                        isActive: r.isActive !== false,
+                                      }))
+                                    : prev.conditionOverrides,
+                              }));
+                            }}
+                            className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                          />
+                          <span>Override Global Condition Multipliers for This Product</span>
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5 pl-6">
+                          When unchecked, this product automatically inherits the global Condition Multipliers configuration.
+                        </p>
+                      </div>
+                    </div>
+
+                    {newProduct.useCustomConditions && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
+                        {newProduct.conditionOverrides.map((ov, idx) => (
+                          <div key={ov.key} className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                {ov.key}
+                              </span>
+                              <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={ov.isActive !== false}
+                                  onChange={(e) =>
+                                    setNewProduct((prev) => ({
+                                      ...prev,
+                                      conditionOverrides: prev.conditionOverrides.map((c, i) =>
+                                        i === idx ? { ...c, isActive: e.target.checked } : c
+                                      ),
+                                    }))
+                                  }
+                                  className="accent-emerald-600"
+                                />
+                                <span>Enabled</span>
+                              </label>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">Label</label>
+                                <input
+                                  type="text"
+                                  value={ov.label}
+                                  onChange={(e) =>
+                                    setNewProduct((prev) => ({
+                                      ...prev,
+                                      conditionOverrides: prev.conditionOverrides.map((c, i) =>
+                                        i === idx ? { ...c, label: e.target.value } : c
+                                      ),
+                                    }))
+                                  }
+                                  className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs text-slate-900"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[10px] font-semibold text-slate-600 block mb-0.5">
+                                  Multiplier ({Math.round(Number(ov.multiplier || 0) * 100)}%)
+                                </label>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0.05"
+                                  max="2.0"
+                                  value={ov.multiplier}
+                                  onChange={(e) =>
+                                    setNewProduct((prev) => ({
+                                      ...prev,
+                                      conditionOverrides: prev.conditionOverrides.map((c, i) =>
+                                        i === idx ? { ...c, multiplier: Number(e.target.value) } : c
+                                      ),
+                                    }))
+                                  }
+                                  className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs text-slate-900"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2 flex justify-end gap-2">
