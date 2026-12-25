@@ -8,8 +8,15 @@ import { HelpCircle, Filter, ArrowUpDown, Sparkles } from "lucide-react";
 import { ProductType } from "@/types";
 
 export const metadata = {
-  title: "Tech Journal & Resale Guides | SellPhoneCash UAE",
+  title: "Tech Journal & Resale Guides",
   description: "Read the latest news, market valuation guides, data security tips, and device recycling trends in Dubai & Abu Dhabi.",
+  openGraph: {
+    title: "Tech Journal & Resale Guides | SellPhoneCash",
+    description: "Read the latest news, market valuation guides, data security tips, and device recycling trends in Dubai & Abu Dhabi.",
+    url: "https://www.sellphonecash.com/blogs",
+    siteName: "SellPhoneCash",
+    type: "website",
+  },
 };
 
 export default async function BlogsPage({

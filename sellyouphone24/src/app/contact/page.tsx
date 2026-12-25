@@ -1,9 +1,18 @@
 import { Phone, Mail, MapPin, Clock, Send } from "lucide-react";
 import ProcessVideosSection from "@/components/ProcessVideosSection";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
-  title: "Contact Us | SellPhoneCash",
+  title: "Contact Us",
   description: "Get in touch with SellPhoneCash. We are based in Dubai Silicon Oasis. Contact our support team for bulk device quotes, pickup coordination, or general help.",
+  openGraph: {
+    title: "Contact Us | SellPhoneCash",
+    description: "Get in touch with SellPhoneCash. We are based in Dubai Silicon Oasis. Contact our support team for bulk device quotes, pickup coordination, or general help.",
+    url: "https://www.sellphonecash.com/contact",
+    siteName: "SellPhoneCash",
+    type: "website",
+  },
 };
 
 const ContactPage = () => {
@@ -26,7 +35,7 @@ const ContactPage = () => {
         {/* Left Side: Contact Details */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-white border border-slate-100 rounded-3xl p-6 md:p-8 space-y-6 shadow-sm">
-            <h3 className="font-extrabold text-slate-800 text-lg border-b pb-3">Get in Touch</h3>
+            <h2 className="font-extrabold text-slate-800 text-lg border-b pb-3">Get in Touch</h2>
             
             <div className="space-y-5 text-sm text-slate-600">
               {/* Telephone */}
@@ -35,7 +44,7 @@ const ContactPage = () => {
                   <Phone size={18} />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">Phone Support</h4>
+                  <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider">Phone Support</h3>
                   <p className="mt-1 font-semibold text-slate-800">0555549817 (+971 55 554 9817)</p>
                   <p className="text-[10px] text-slate-400">Available Mon-Sat (9:00 AM - 6:00 PM)</p>
                 </div>
@@ -47,7 +56,7 @@ const ContactPage = () => {
                   <Mail size={18} />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider">Email Channels</h4>
+                  <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider">Email Channels</h3>
                   <p className="mt-1">support@sellphonecash.com</p>
                   <p className="text-[10px] text-slate-400">Response within 2 hours</p>
                 </div>

@@ -74,7 +74,7 @@ export const generateMetadata = async ({ params }: { params: Promise<{ id: strin
       },
     };
   } catch (err) {
-    return { title: "Product Not Found | SellPhoneCash" };
+    return { title: "Product Not Found" };
   }
 };
 
@@ -160,228 +160,288 @@ const ProductPage = async ({
     },
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 space-y-8">
-      {/* Product Schema */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
-      />
+  const thumbnails = [
+    { key: "frontView", src: product.images.frontView, alt: `${product.name} Front View` },
+    ...(product.images?.sideView
+      ? [{ key: "sideView", src: product.images.sideView, alt: `${product.name} Side View` }]
+      : []),
+    ...(product.images?.backView
+      ? [{ key: "backView", src: product.images.backView, alt: `${product.name} Back View` }]
+      : []),
+  ];
 
-      {/* Interactive Breadcrumbs & Back button matching Reference Style */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500 overflow-x-auto py-1">
-          <Link href="/" className="hover:text-emerald-600 transition">
+  return (
+    <div className="bg-white text-[#0f172a]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10 sm:space-y-12">
+        {/* Product Schema */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        />
+
+        {/* 1. Breadcrumb separated by "/" */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 pb-2 border-b border-slate-100"
+        >
+          <Link href="/" className="hover:text-[#047857] transition">
             Home
           </Link>
-          <ChevronRight size={12} className="text-slate-400 shrink-0" />
-          <Link href="/services" className="hover:text-emerald-600 transition">
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <Link href="/services" className="hover:text-[#047857] transition">
             Shop &amp; Services
           </Link>
-          <ChevronRight size={12} className="text-slate-400 shrink-0" />
-          <Link 
-            href={`/services/${rawCategory}`} 
-            className="hover:text-emerald-600 transition font-semibold text-slate-700"
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <Link
+            href={`/services/${rawCategory}`}
+            className="hover:text-[#047857] transition"
           >
             {categoryName}
           </Link>
-          <ChevronRight size={12} className="text-slate-400 shrink-0" />
-          <Link 
-            href={`/services/${rawCategory}?brand=${brandSlug}`} 
-            className="hover:text-emerald-600 transition font-semibold text-slate-700 capitalize"
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <Link
+            href={`/services/${rawCategory}?brand=${brandSlug}`}
+            className="hover:text-[#047857] transition capitalize"
           >
             {product.brand}
           </Link>
-          <ChevronRight size={12} className="text-slate-400 shrink-0" />
-          <span className="font-bold text-emerald-600 truncate max-w-[200px] sm:max-w-none">
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <span className="font-semibold text-[#0f172a] truncate max-w-[220px] sm:max-w-none">
             {product.name}
           </span>
         </nav>
 
-        <div>
-          <Link
-            href={`/services/${rawCategory}?brand=${brandSlug}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition bg-white border border-slate-200 px-3.5 py-1.5 rounded-xl shadow-2xs"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to {product.brand} {categoryName}</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Main Product Box - Clean 2-Column Hero matching Reference Image */}
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 bg-white border border-slate-200/90 rounded-3xl p-6 md:p-10 shadow-sm">
-        
-        {/* LEFT COLUMN: PRODUCT IMAGES & THUMBNAIL STRIP */}
-        <div className="w-full lg:w-5/12 flex flex-col gap-4">
-          <div className="relative aspect-square sm:aspect-[4/5] overflow-hidden rounded-3xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-8 group">
-            <div className="absolute top-3.5 left-3.5 z-10 bg-emerald-500 text-slate-950 font-black text-[10px] sm:text-xs px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
-              <Sparkles size={11} />
-              <span>Official Buyback</span>
+        {/* 2. Top Product Section: Desktop (left thumbnails + main soft-grey image, right details), Mobile (main image, thumbnails, details) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* LEFT: Gallery */}
+          <div className="lg:col-span-6 flex flex-col lg:flex-row gap-3 sm:gap-4">
+            {/* Desktop Vertical Thumbnails */}
+            <div className="hidden lg:flex flex-col gap-3 w-20 shrink-0">
+              {thumbnails.map((thumb) => {
+                const active = selectedView === thumb.key;
+                return (
+                  <Link
+                    key={thumb.key}
+                    href={`/products/${product.id}?view=${thumb.key}`}
+                    className={`relative w-20 h-20 rounded-xl overflow-hidden border bg-slate-50 p-2 flex items-center justify-center transition ${
+                      active
+                        ? "border-[#047857] ring-1 ring-[#047857]"
+                        : "border-slate-200 hover:border-slate-400"
+                    }`}
+                  >
+                    <Image
+                      src={thumb.src}
+                      alt={thumb.alt}
+                      fill
+                      sizes="80px"
+                      className="object-contain p-1.5"
+                    />
+                  </Link>
+                );
+              })}
             </div>
 
-            <Image
-              src={product.images[selectedView]}
-              alt={product.name}
-              fill
-              priority
-              className="object-contain p-6 hover:scale-105 transition-all duration-500 drop-shadow-[0_15px_30px_rgba(0,0,0,0.08)]"
-            />
+            {/* Large Image Panel on Soft Grey Background */}
+            <div className="relative flex-1 aspect-square sm:aspect-[4/4] rounded-2xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center p-6 sm:p-10">
+              <div className="absolute top-3.5 left-3.5 z-10 bg-white border border-slate-200 text-[#0f172a] font-semibold text-[11px] px-3 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
+                <Sparkles size={12} className="text-[#047857]" />
+                <span>Official Buyback</span>
+              </div>
+
+              <Image
+                src={product.images[selectedView]}
+                alt={product.name}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                className="object-contain p-6 sm:p-10"
+              />
+            </div>
+
+            {/* Mobile Horizontal Thumbnails Below Main Image */}
+            <div className="grid grid-cols-3 gap-2.5 lg:hidden">
+              {thumbnails.map((thumb) => {
+                const active = selectedView === thumb.key;
+                return (
+                  <Link
+                    key={`m-${thumb.key}`}
+                    href={`/products/${product.id}?view=${thumb.key}`}
+                    className={`relative h-20 rounded-xl overflow-hidden border bg-slate-50 p-2 flex items-center justify-center transition ${
+                      active
+                        ? "border-[#047857] ring-1 ring-[#047857]"
+                        : "border-slate-200"
+                    }`}
+                  >
+                    <Image
+                      src={thumb.src}
+                      alt={thumb.alt}
+                      fill
+                      sizes="33vw"
+                      className="object-contain p-1.5"
+                    />
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
-          {/* THUMBNAIL SELECTOR STRIP */}
-          <div className="grid grid-cols-3 gap-3">
-            <Link
-              href={`/products/${product.id}?view=frontView`}
-              className={`relative aspect-square rounded-2xl overflow-hidden border p-2 flex items-center justify-center bg-slate-50 transition ${
-                selectedView === "frontView" ? "border-emerald-500 ring-2 ring-emerald-500/15 bg-white" : "border-slate-200 hover:border-slate-300"
-              }`}
-            >
-              <Image src={product.images.frontView} alt="Front View" fill className="object-contain p-2" />
-            </Link>
-
-            {product.images?.sideView && (
-              <Link
-                href={`/products/${product.id}?view=sideView`}
-                className={`relative aspect-square rounded-2xl overflow-hidden border p-2 flex items-center justify-center bg-slate-50 transition ${
-                  selectedView === "sideView" ? "border-emerald-500 ring-2 ring-emerald-500/15 bg-white" : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <Image src={product.images.sideView} alt="Side View" fill className="object-contain p-2" />
-              </Link>
-            )}
-
-            {product.images?.backView && (
-              <Link
-                href={`/products/${product.id}?view=backView`}
-                className={`relative aspect-square rounded-2xl overflow-hidden border p-2 flex items-center justify-center bg-slate-50 transition ${
-                  selectedView === "backView" ? "border-emerald-500 ring-2 ring-emerald-500/15 bg-white" : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <Image src={product.images.backView} alt="Back View" fill className="object-contain p-2" />
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: VALUATION AND INTERACTION */}
-        <div className="w-full lg:w-7/12 flex flex-col gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="uppercase text-[11px] font-extrabold tracking-widest text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
-                {product.brand} Buyback Program
-              </span>
-              <span className="text-xs text-slate-400">•</span>
-              <span className="text-xs font-semibold text-slate-500">{categoryName}</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">{product.name}</h1>
-
-            {/* Rating Stars using Lucide Star icons */}
-            <div className="flex items-center gap-2 pt-0.5">
-              <div className="flex items-center text-amber-400">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={15} className="fill-amber-400 text-amber-400" />
-                ))}
+          {/* RIGHT: Brand, H1, Short Description, Rating, Price + Options + Buttons + WhatsApp */}
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
+                {product.brand} Buyback Program · {categoryName}
               </div>
-              <span className="text-xs font-bold text-slate-700">4.9</span>
-              <span className="text-xs text-slate-400">(258+ Verified UAE Reviews)</span>
-            </div>
 
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed pt-1">
-              {product.shortDescription || `Upgrade or sell your pre-owned ${product.brand} ${product.name}. Instant guaranteed valuation with free 3-hour doorstep collection across Dubai & UAE.`}
-            </p>
-          </div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0f172a] tracking-tight leading-tight">
+                {product.name}
+              </h1>
 
-          <hr className="border-slate-100" />
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {product.shortDescription ||
+                  `Upgrade or sell your pre-owned ${product.brand} ${product.name}. Instant guaranteed valuation with free 3-hour doorstep collection across Dubai & UAE.`}
+              </p>
 
-          {/* Interactive options & calculated price */}
-          <ProductInteraction product={product} />
-
-          {/* Sleek Trust Perks matching Reference Design */}
-          <div className="pt-3 border-t border-slate-100 space-y-2.5">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Truck size={17} />
-              </div>
-              <div>
-                <h4 className="font-bold text-xs text-slate-900">Free 3-Hour Doorstep Pickup</h4>
-                <p className="text-[11px] text-slate-500">Free courier collection provided across Dubai, Abu Dhabi &amp; UAE.</p>
+              {/* Existing Rating & Review Count preserved as-is */}
+              <div className="flex items-center gap-2 pt-0.5">
+                <div className="flex items-center text-amber-400">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} size={14} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <span className="text-xs font-bold text-[#0f172a]">4.9</span>
+                <span className="text-xs text-slate-500">(258+ Verified UAE Reviews)</span>
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CreditCard size={17} />
-              </div>
-              <div>
-                <h4 className="font-bold text-xs text-slate-900">Instant &amp; Secure Payments</h4>
-                <p className="text-[11px] text-slate-500">Physical cash in hand or immediate direct bank transfer upon handover.</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Headphones size={17} />
-              </div>
-              <div>
-                <h4 className="font-bold text-xs text-slate-900">24/7 Dedicated Support</h4>
-                <p className="text-[11px] text-slate-500">Direct WhatsApp support and diagnostic guidance always available.</p>
-              </div>
-            </div>
+            <ProductInteraction product={product} />
           </div>
         </div>
-      </div>
 
-      {/* 2. TABBED SPECIFICATIONS & ADDITIONAL INFORMATION (MATCHING REFERENCE IMAGE) */}
-      <ProductSpecificationTabs
-        modelName={product.name}
-        brand={product.brand}
-        category={product.category}
-        description={product.description}
-        faqs={faqs}
-      />
-
-      {/* 3. RELATED DEVICES WE BUY (MATCHING REFERENCE 'RELATED POSTS' SECTION) */}
-      {relatedProducts.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex justify-between items-end border-b border-slate-200 pb-3">
+        {/* 3. Service Points: One thin row with 3 items & dividers (stacked on mobile) */}
+        <div className="border border-slate-200 rounded-2xl bg-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+          <div className="p-4 sm:p-5 flex items-start gap-3">
+            <Truck size={18} className="text-[#047857] shrink-0 mt-0.5" />
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
-                More Devices
-              </div>
-              <h2 className="text-2xl font-black text-slate-900">
-                Related {product.brand} Devices We Buy
-              </h2>
+              <div className="text-xs font-bold text-[#0f172a]">Free 3-Hour Doorstep Pickup</div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Free courier collection provided across Dubai, Abu Dhabi &amp; UAE.
+              </p>
             </div>
-            <Link
-              href={`/services/${rawCategory}?brand=${brandSlug}`}
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
-            >
-              <span>View All</span>
-              <ArrowRight size={14} />
-            </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            {relatedProducts.map((relProd) => (
-              <ProductCard key={relProd.id || relProd._id} product={relProd} />
-            ))}
+          <div className="p-4 sm:p-5 flex items-start gap-3">
+            <CreditCard size={18} className="text-[#047857] shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-bold text-[#0f172a]">Instant &amp; Secure Payments</div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Physical cash in hand or immediate direct bank transfer upon handover.
+              </p>
+            </div>
           </div>
-        </section>
-      )}
 
-      {/* 4. MORE DEVICE CATEGORIES CARDS SECTION (MATCHING USER REQUIREMENT) */}
-      <DeviceCategoryCards currentCategory={product.category} />
+          <div className="p-4 sm:p-5 flex items-start gap-3">
+            <Headphones size={18} className="text-[#047857] shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-bold text-[#0f172a]">24/7 Dedicated Support</div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Direct WhatsApp support and diagnostic guidance always available.
+              </p>
+            </div>
+          </div>
+        </div>
 
-      {/* 5. PRODUCT-SPECIFIC FAQS SECTION */}
-      {faqs.length > 0 && (
-        <SeoFaqSection
+        {/* 4. Underline Tabs & Specifications */}
+        <ProductSpecificationTabs
+          modelName={product.name}
+          brand={product.brand}
+          category={product.category}
+          description={product.description}
           faqs={faqs}
-          title={`Frequently Asked Questions About Selling ${product.name}`}
-          subtitle={`Verified guidelines on selling your ${product.brand} ${product.name} in Dubai & UAE.`}
         />
-      )}
+
+        {/* 5. Related Devices (Bordered cards, 2 per row mobile, same data/links/prices) */}
+        {relatedProducts.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-[#047857]">More Devices</div>
+                <h2 className="text-lg sm:text-xl font-bold text-[#0f172a]">
+                  Related {product.brand} Devices We Buy
+                </h2>
+              </div>
+              <Link
+                href={`/services/${rawCategory}?brand=${brandSlug}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] hover:underline shrink-0"
+              >
+                <span>View All</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {relatedProducts.map((relProd) => {
+                const relId = relProd.id || relProd._id;
+                return (
+                  <article
+                    key={relId}
+                    className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col h-full hover:border-[#047857] transition"
+                  >
+                    <Link
+                      href={`/products/${relId}`}
+                      className="relative w-full h-36 sm:h-44 bg-white border-b border-slate-100 p-3 flex items-center justify-center"
+                    >
+                      <Image
+                        src={relProd.images.frontView}
+                        alt={relProd.name}
+                        fill
+                        sizes="(max-width: 768px) 50vw, 25vw"
+                        className="object-contain p-3"
+                      />
+                    </Link>
+                    <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div>
+                        <div className="text-[11px] text-slate-500">{relProd.brand}</div>
+                        <Link href={`/products/${relId}`} className="block">
+                          <h3 className="text-xs sm:text-sm font-bold text-[#0f172a] line-clamp-2 mt-0.5 hover:text-[#047857] transition-colors">
+                            {relProd.name}
+                          </h3>
+                        </Link>
+                      </div>
+                      <div className="flex items-end justify-between gap-2 pt-1">
+                        <div>
+                          <div className="text-[10px] text-slate-500">Get up to</div>
+                          <div className="text-xs sm:text-sm font-bold text-[#047857] tabular-nums">
+                            AED {relProd.basePrice.toLocaleString()}
+                          </div>
+                        </div>
+                        <Link
+                          href={`/products/${relId}`}
+                          className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full bg-[#047857] hover:bg-[#065f46] text-white text-xs font-semibold transition shrink-0"
+                        >
+                          Sell
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 6. Device Categories (3 per row desktop, 2 per row mobile) */}
+        <DeviceCategoryCards currentCategory={product.category} variant="product" />
+
+        {/* 7. FAQ: Centred simple accordion */}
+        {faqs.length > 0 && (
+          <SeoFaqSection
+            faqs={faqs}
+            title={`Frequently Asked Questions About Selling ${product.name}`}
+            subtitle={`Verified guidelines on selling your ${product.brand} ${product.name} in Dubai & UAE.`}
+            variant="product"
+          />
+        )}
+      </div>
     </div>
   );
 };

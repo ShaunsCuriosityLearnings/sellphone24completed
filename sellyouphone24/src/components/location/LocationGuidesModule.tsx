@@ -29,20 +29,15 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
 
   return (
     <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-      
-      {/* Warm Cream Container matching Pomaii Travel Stories Card */}
-      <div className="bg-[#FAF8F5] border border-[#EFE9DF] rounded-3xl sm:rounded-[36px] p-6 sm:p-10 lg:p-12 shadow-xs">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          
-          {/* Left Column (Editorial Text & Pill Button) */}
-          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100/70 px-3 py-1 rounded-full">
+      <div className="bg-emerald-50/70 border border-emerald-100 rounded-3xl p-6 sm:p-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#047857]">
               Need Guidance?
-            </span>
+            </div>
 
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-              {locationName} Trade-In Stories & Guides
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#0f172a] tracking-tight leading-tight">
+              {locationName}{" "}Trade-In Stories &amp; Guides
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -52,7 +47,7 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
             <div className="pt-1">
               <Link
                 href="/blogs"
-                className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full transition-all shadow-md hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 bg-white border border-slate-300 hover:border-[#047857] text-[#0f172a] font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-full transition"
               >
                 <span>Read Trade-In Guides</span>
                 <ArrowRight size={14} />
@@ -60,13 +55,12 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
             </div>
           </div>
 
-          {/* Right Column (2 Visual Story Cards matching Pomaii) */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             {guides.map((item, idx) => (
               <Link
                 key={idx}
                 href={item.link}
-                className="bg-white rounded-2xl overflow-hidden border border-slate-200/70 shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group flex flex-col justify-between"
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-[#047857] transition flex flex-col justify-between group"
               >
                 <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-slate-100">
                   <Image
@@ -75,14 +69,14 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
                     fill
                     className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute top-2.5 left-2.5 bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-full text-white text-[10px] font-bold">
-                    {item.tag}
-                  </div>
                 </div>
 
                 <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5">
-                    <h3 className="text-xs sm:text-sm font-black text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-2">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#047857]">
+                      {item.tag}
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-bold text-[#0f172a] group-hover:text-[#047857] transition-colors line-clamp-2">
                       {item.title}
                     </h3>
                     <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -91,11 +85,8 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[10px] font-semibold text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Clock size={11} className="text-emerald-600" />
-                      <span>{item.readTime}</span>
-                    </span>
-                    <span className="text-emerald-700 font-bold group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                    <span>{item.readTime}</span>
+                    <span className="text-[#047857] font-bold flex items-center gap-1">
                       <span>Read Story</span>
                       <ArrowRight size={10} />
                     </span>
@@ -104,11 +95,8 @@ export default function LocationGuidesModule({ locationName }: LocationGuidesMod
               </Link>
             ))}
           </div>
-
         </div>
-
       </div>
-
     </section>
   );
 }

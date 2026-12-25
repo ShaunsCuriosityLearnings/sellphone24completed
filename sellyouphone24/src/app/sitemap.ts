@@ -97,12 +97,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 6. Certified Buy-Phones Resale Inventory Routes (Active Listings + Brand Archives)
   try {
-    const buyProducts = await api.getBuyProducts({ status: "active" });
+    const rawBuyProducts = await api.getBuyProducts({ status: "published" });
+    const buyProducts = rawBuyProducts.filter(
+      (bp) => !(bp as any).isSold && (typeof bp.stock !== "number" || bp.stock > 0)
+    );
     const buyBrandsSeen = new Set<string>();
 
     buyProducts.forEach((bp) => {
       // Individual certified product detail page
-      const id = bp.id || bp._id;
+      const id = bp.slug || bp.id || bp._id;
       if (id) {
         const lastMod = (bp as any).updatedAt || (bp as any).createdAt 
           ? new Date((bp as any).updatedAt || (bp as any).createdAt) 

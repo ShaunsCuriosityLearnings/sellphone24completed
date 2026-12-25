@@ -3,13 +3,11 @@ import Image from "next/image";
 import { Metadata } from "next";
 import {
   SERVICE_PAGES,
-  MODEL_PAGES,
   LOCATION_PAGES,
 } from "@/lib/seoData";
 import { api } from "@/lib/api";
 import { ProductType } from "@/types";
 import { products as mockProducts } from "@/data/mockData";
-import ProductCard from "@/components/ProductCard";
 import QuickEvaluationWidget from "@/components/QuickEvaluationWidget";
 import SeoBreadcrumb from "@/components/SeoBreadcrumb";
 import SeoCtaBanner from "@/components/SeoCtaBanner";
@@ -21,19 +19,10 @@ import {
   MapPin,
   Wrench,
   ArrowRight,
-  ShieldCheck,
-  Truck,
-  Sparkles,
-  Banknote,
-  Search,
   Zap,
-  Flame,
-  Star,
-  RotateCcw,
-  Lock,
   TrendingUp,
-  Laptop,
-  CheckCircle2,
+  Check,
+  MessageCircle,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -54,20 +43,10 @@ export const metadata: Metadata = {
   },
 };
 
-const whySellFeatures = [
-  { icon: Banknote, title: "Instant Cash", desc: "Get paid on the spot" },
-  { icon: Truck, title: "Free Doorstep Pickup", desc: "Within 3 hours in Dubai" },
-  { icon: TrendingUp, title: "Best Prices", desc: "We beat competitors" },
-  { icon: ShieldCheck, title: "No Hidden Fees", desc: "100% transparent" },
-  { icon: RotateCcw, title: "No Obligation", desc: "Cancel anytime, free" },
-  { icon: Lock, title: "Data Privacy", desc: "100% DoD data wiped" },
-];
-
 export default async function SellHubPage() {
   const services = Object.values(SERVICE_PAGES);
   const locations = Object.values(LOCATION_PAGES);
 
-  // Fetch live products and hub override from MongoDB database with reliable fallback
   let allProducts: ProductType[] = mockProducts;
   let hubOverride = null;
   try {
@@ -83,7 +62,6 @@ export default async function SellHubPage() {
     console.warn("Could not load products or override for sell hub page:", err);
   }
 
-  // Segment live database products by brand/category
   const appleProducts = allProducts
     .filter((p) => (p.brand || "").toLowerCase().includes("apple"))
     .slice(0, 6);
@@ -99,12 +77,6 @@ export default async function SellHubPage() {
       return cat.includes("laptop") || cat.includes("game") || b.includes("dell") || b.includes("sony") || b.includes("msi");
     })
     .slice(0, 6);
-
-  const trendingProducts = allProducts
-    .filter((p) => p.isPopular || p.isLivePrice)
-    .slice(0, 8);
-
-  const displayTrending = trendingProducts.length >= 4 ? trendingProducts : allProducts.slice(0, 8);
 
   const hubFaqs = [
     {
@@ -129,47 +101,176 @@ export default async function SellHubPage() {
     },
   ];
 
-  return (
-    <div className="max-w-7xl mx-auto px-0.5 sm:px-4 lg:px-8 py-0.5 sm:py-4 space-y-2.5 sm:space-y-6 lg:space-y-8">
-      {/* Breadcrumb Navigation - Compact on mobile */}
-      <div className="px-0.5 sm:px-0">
-        <SeoBreadcrumb items={[{ name: "Sell Hub & Directory", url: "/sell" }]} />
-      </div>
+  const renderHubProductSection = (
+    id: string,
+    badgeText: string,
+    heading: string,
+    subtitle: string,
+    viewAllHref: string,
+    viewAllText: string,
+    items: ProductType[]
+  ) => {
+    if (!items || items.length === 0) return null;
+    return (
+      <section id={id} className="space-y-4 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#047857]">
+              {badgeText}
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0f172a] mt-0.5">
+              {heading}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{subtitle}</p>
+          </div>
 
-      {/* Hero Banner with Modern Warm Aesthetics and Dubai Skyline */}
-      <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#FAF8F5] border border-[#EFE9DF] p-3 sm:p-6 lg:p-8 shadow-xs sm:shadow-sm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
-          
+          <Link
+            href={viewAllHref}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] hover:underline shrink-0"
+          >
+            <span>{viewAllText}</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        {/* Mobile: single row swipe sideways with peek; Desktop: 3 per row horizontal cards */}
+        <div className="flex overflow-x-auto pb-2 snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 no-scrollbar">
+          {items.map((product) => {
+            const pId = product.id || product._id;
+            return (
+              <article
+                key={pId}
+                className="w-[46%] min-w-[175px] sm:w-auto sm:min-w-0 shrink-0 snap-start bg-white border border-slate-200 hover:border-[#047857] rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 transition"
+              >
+                <Link
+                  href={`/products/${pId}`}
+                  className="relative w-full h-32 sm:w-28 sm:h-28 rounded-xl bg-white border border-slate-100 p-2 flex items-center justify-center shrink-0"
+                >
+                  <span className="absolute top-1.5 left-1.5 z-10 inline-flex items-center gap-0.5 bg-emerald-50 text-[#047857] text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                    <Zap size={9} />
+                    <span>Top Value</span>
+                  </span>
+                  <Image
+                    src={product.images.frontView}
+                    alt={product.name}
+                    fill
+                    sizes="(max-width: 640px) 46vw, 120px"
+                    className="object-contain p-2"
+                  />
+                </Link>
+
+                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {product.brand}
+                    </div>
+                    <Link href={`/products/${pId}`} className="block">
+                      <h3 className="font-bold text-xs sm:text-sm text-[#0f172a] hover:text-[#047857] transition-colors leading-snug">
+                        {product.name}
+                      </h3>
+                    </Link>
+                    {product.storages && product.storages.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {product.storages.slice(0, 2).map((st) => (
+                          <span
+                            key={st.size}
+                            className="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[9px] font-semibold"
+                          >
+                            {st.size}
+                          </span>
+                        ))}
+                        {product.storages.length > 2 && (
+                          <span className="text-[9px] font-medium bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                            +{product.storages.length - 2}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-end justify-between gap-2 pt-1">
+                    <div>
+                      <div className="text-[9px] text-slate-500 uppercase font-semibold">
+                        Get up to
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-[#047857] tabular-nums">
+                        AED {product.basePrice.toLocaleString()}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/products/${pId}`}
+                      className="inline-flex items-center gap-1 bg-[#047857] hover:bg-[#065f46] text-white text-[10px] sm:text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0"
+                    >
+                      <span>Sell</span>
+                      <ArrowRight size={11} />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  const emptyLocationSlots = (4 - (locations.length % 4)) % 4;
+  const colSpanMap: Record<number, string> = {
+    1: "lg:col-span-1",
+    2: "lg:col-span-2",
+    3: "lg:col-span-3",
+  };
+  const whatsappCardSpan = colSpanMap[emptyLocationSlots] || "lg:col-span-1";
+
+  return (
+    <div className="w-full bg-white text-[#0f172a]">
+      {/* 1. BREADCRUMB + GREEN HERO */}
+      <section className="w-full bg-[#052e22] text-white pb-16 sm:pb-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-1">
+          <div className="[&_nav]:text-white/75 [&_a]:text-white/80 [&_a:hover]:text-[#6ee7b7] [&_span]:text-white">
+            <SeoBreadcrumb
+              variant="hub"
+              items={[{ name: "Sell Hub & Directory", url: "/sell" }]}
+            />
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Column */}
-          <div className="lg:col-span-6 space-y-3 sm:space-y-5">
-            <div className="inline-flex items-center gap-2">
-              <span className="text-emerald-800 font-extrabold text-[10px] sm:text-xs tracking-widest uppercase">
-                Turn Your Phone Into Cash
-              </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500">Dubai&apos;s #1 Buyout Portal</span>
+          <div className="lg:col-span-6 space-y-4">
+            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#6ee7b7]">
+              <span className="w-4 h-px bg-[#6ee7b7]" />
+              <span>Turn Your Phone Into Cash · Dubai&apos;s #1 Buyout Portal</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-[1.14]">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.08]">
               {hubOverride?.customH1 || (
-                <>Sell Your Phone &amp; Gadgets for <span className="text-emerald-700">Instant Cash</span> in Dubai</>
+                <>
+                  Sell Your Phone &amp; Gadgets for{" "}
+                  <span className="text-[#6ee7b7]">Instant Cash</span> in Dubai
+                </>
               )}
             </h1>
 
-            <p className="text-slate-600 text-xs sm:text-sm sm:text-base leading-relaxed mt-1 sm:mt-2 max-w-xl">
+            <p className="text-xs sm:text-sm md:text-base text-white/80 leading-relaxed max-w-xl">
               {hubOverride?.customSubtitle || (
-                <>Get a live market quote for your <strong className="text-slate-900 font-semibold">iPhone, Samsung Galaxy, MacBook, iPad</strong> or other devices and receive cash quickly with free doorstep pickup anywhere in Dubai.</>
+                <>
+                  Get a live market quote for your{" "}
+                  <strong className="text-white font-semibold">
+                    iPhone, Samsung Galaxy, MacBook, iPad
+                  </strong>{" "}
+                  or other devices and receive cash quickly with free doorstep pickup anywhere in Dubai.
+                </>
               )}
             </p>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 pt-0.5 sm:pt-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <a
                 href="#quick-valuation"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-xl bg-[#0f4a2d] hover:bg-[#0a3821] text-white font-bold text-xs sm:text-base shadow-sm transition-all cursor-pointer transform hover:-translate-y-0.5"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#6ee7b7] hover:bg-emerald-300 text-[#052e22] font-bold text-xs sm:text-sm transition"
               >
                 <span>Get My Cash Quote</span>
-                <ArrowRight size={16} className="sm:w-[18px] sm:h-[18px]" />
+                <ArrowRight size={15} />
               </a>
 
               <a
@@ -178,35 +279,31 @@ export default async function SellHubPage() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-base shadow-xs transition-all"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-white/25 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm transition"
               >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 fill-current" viewBox="0 0 24 24">
-                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.699c.97.546 1.761.82 2.796.82 3.18 0 5.767-2.586 5.768-5.766 0-3.18-2.587-5.806-5.768-5.806zm3.385 8.212c-.144.405-.837.774-1.17.824-.312.045-.634.07-1.787-.394-1.233-.497-2.072-1.727-2.133-1.808-.061-.081-.497-.661-.497-1.261s.313-.895.424-1.018c.112-.123.243-.153.324-.153.082 0 .162.001.233.007.075.006.176-.028.275.21.102.246.353.864.385.928.032.064.053.139.01.222-.043.083-.064.135-.128.21-.064.075-.135.167-.193.225-.064.064-.131.134-.056.263.075.129.333.55 1.013 1.156.443.395.817.517.933.575.116.058.185.049.255-.032.07-.081.299-.348.379-.467.08-.119.16-.1.267-.06.107.04.68.321.796.379.116.058.193.087.222.135.029.048.029.279-.115.684z" />
-                </svg>
                 <span>WhatsApp Us</span>
               </a>
             </div>
 
-            {/* 3 Checkmark Guarantee Points */}
-            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-6 pt-1 text-[10px] sm:text-xs font-semibold text-slate-700">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-black shrink-0">✓</span>
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] font-medium text-white/85">
+              <span className="inline-flex items-center gap-1.5">
+                <Check size={13} className="text-[#6ee7b7]" />
                 <span>Free doorstep pickup</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-black shrink-0">✓</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check size={13} className="text-[#6ee7b7]" />
                 <span>Same-day payment</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-black shrink-0">✓</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check size={13} className="text-[#6ee7b7]" />
                 <span>Secure data wipe</span>
-              </div>
+              </span>
             </div>
           </div>
 
-          {/* Right Column: High-Res Flagship Photo on Sandstone with Dubai Skyline */}
-          <div className="lg:col-span-6 relative flex items-center justify-center mt-1 sm:mt-0">
-            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden shadow-md sm:shadow-xl border border-white/80 bg-slate-100">
+          {/* Right Column */}
+          <div className="lg:col-span-6 relative">
+            <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-white/20 bg-slate-900 shadow-2xl">
               <Image
                 src={hubOverride?.customHeroImage || "/images/dubai-hero-phones.jpg"}
                 alt="Sell phones for cash in Dubai"
@@ -215,277 +312,217 @@ export default async function SellHubPage() {
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none" />
             </div>
 
-            {/* Floating Live Quote Card (Top Right) */}
-            <div className="absolute -top-2 sm:-top-5 right-2 sm:right-6 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-lg sm:shadow-xl z-10 transition-transform">
-              <div className="text-[9px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Live quote • AED
+            <div className="absolute -top-3 right-3 sm:right-6 bg-white text-[#0f172a] border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xl">
+              <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Live quote · AED
               </div>
-              <div className="text-[11px] sm:text-sm font-extrabold text-slate-900 mt-0.5">
+              <div className="text-xs sm:text-sm font-bold text-[#0f172a] mt-0.5">
                 {hubOverride?.customQuoteBadge || "Samsung Galaxy S24 Ultra"}
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
-                <span className="text-base sm:text-2xl font-black text-emerald-600">
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-base sm:text-xl font-extrabold text-[#047857] tabular-nums">
                   {hubOverride?.customQuotePrice
                     ? `AED ${hubOverride.customQuotePrice.toLocaleString()}`
                     : "AED 2,850"}
                 </span>
-                <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-md">
-                  <TrendingUp size={10} className="sm:w-3 sm:h-3" />
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <TrendingUp size={10} />
                   <span>Market High</span>
                 </span>
               </div>
             </div>
 
-            {/* Hand-Drawn Annotation Callout (Bottom Right) */}
-            <div className="hidden sm:flex absolute -bottom-5 right-6 items-center gap-1.5 pointer-events-none z-10">
-              <svg className="w-8 h-8 text-slate-800 -rotate-12" viewBox="0 0 50 50" fill="none">
-                <path d="M8 38 Q 22 12 38 22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M30 16 L 39 23 L 31 28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="font-serif italic font-bold text-xs text-slate-800 tracking-wide bg-amber-50/95 px-2.5 py-1 rounded-lg border border-amber-200/80 shadow-xs">
-                Same day cash in Dubai
-              </span>
+            <div className="mt-3 inline-flex items-center gap-1.5 bg-white/10 border border-white/15 px-3 py-1 rounded-full text-[11px] font-medium text-[#6ee7b7]">
+              <span>Same day cash in Dubai</span>
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* Trust & Guarantee Stats */}
-      <TrustStatsBar />
-
-      {/* Embedded Cascading Quick Valuation Calculator */}
-      <section id="quick-valuation" className="space-y-4">
-        <div className="text-center max-w-xl mx-auto space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">
-            <Zap size={13} />
-            <span>Instant Price Engine</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Calculate Your Device Value in Seconds
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Choose category, brand, and exact model to calculate live payout right now.
-          </p>
-        </div>
-
-        <QuickEvaluationWidget />
+      {/* 2. PRICE CALCULATOR OVERLAPPING BOTTOM OF HERO */}
+      <section id="quick-valuation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-12 relative z-20 scroll-mt-24">
+        <QuickEvaluationWidget variant="hub" />
       </section>
 
-      {/* 1. LIVE DATABASE FLAGSHIP DEVICES (APPLE) */}
-      {appleProducts.length > 0 && (
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-200 pb-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-0.5" />
-                Live Apple Buyout Catalog
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Top Apple iPhones & MacBooks We Buy
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Live MongoDB database prices. Select any device to view storage options and lock your quote.
-              </p>
-            </div>
+      {/* 3. TRUST STATS STRIP + 4. JUMP BUTTONS */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        <TrustStatsBar variant="hub" />
 
-            <Link
-              href="/sell/sell-iphone-in-dubai"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
+        <nav aria-label="Section shortcuts" className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {[
+            { label: "Apple", href: "#apple" },
+            { label: "Samsung", href: "#samsung" },
+            { label: "Laptops & Gaming", href: "#laptops-gaming" },
+            { label: "Services", href: "#services" },
+            { label: "Pickup Areas", href: "#locations" },
+            { label: "FAQ", href: "#faq" },
+          ].map((jb) => (
+            <a
+              key={jb.href}
+              href={jb.href}
+              className="px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#047857] hover:text-[#047857] text-xs font-semibold text-[#0f172a] whitespace-nowrap transition shrink-0"
             >
-              <span>View All Apple Buyouts</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
+              {jb.label}
+            </a>
+          ))}
+        </nav>
+      </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-            {appleProducts.map((product) => (
-              <ProductCard key={product.id || product._id} product={product} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 5. APPLE, SAMSUNG & LAPTOPS/GAMING */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-12">
+        {renderHubProductSection(
+          "apple",
+          "Live Apple Buyout Catalog",
+          "Top Apple iPhones & MacBooks We Buy",
+          "Live prices. Select any device to view storage options and lock your quote.",
+          "/sell/sell-iphone-in-dubai",
+          "View All Apple Buyouts",
+          appleProducts
+        )}
 
-      {/* 2. LIVE DATABASE FLAGSHIP DEVICES (SAMSUNG) */}
-      {samsungProducts.length > 0 && (
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-200 pb-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-0.5" />
-                Live Samsung Galaxy Catalog
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Top Samsung Galaxy S-Series & Foldables
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                S24 Ultra, S25, Z Fold & Flip series priced with live daily Dubai market rates.
-              </p>
-            </div>
+        {renderHubProductSection(
+          "samsung",
+          "Live Samsung Galaxy Catalog",
+          "Top Samsung Galaxy S-Series & Foldables",
+          "S24 Ultra, S25, Z Fold & Flip series priced with live daily Dubai market rates.",
+          "/sell/sell-samsung-in-dubai",
+          "View All Samsung Buyouts",
+          samsungProducts
+        )}
 
-            <Link
-              href="/sell/sell-samsung-in-dubai"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
-            >
-              <span>View All Samsung Buyouts</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
+        {renderHubProductSection(
+          "laptops-gaming",
+          "Laptops & Gaming",
+          "MacBooks, Gaming Laptops & PlayStation Consoles",
+          "Dell XPS, Alienware, Sony PS5 Slim, and MacBooks with top cash payouts.",
+          "/services",
+          "Browse All Categories",
+          laptopAndGamingProducts
+        )}
+      </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-            {samsungProducts.map((product) => (
-              <ProductCard key={product.id || product._id} product={product} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 6. WHY PEOPLE CHOOSE (Dark Section, 4 Cards) */}
+      <WhyPeopleChooseSection variant="hub" />
 
-      {/* 3. LAPTOPS, CONSOLES & OTHERS */}
-      {laptopAndGamingProducts.length > 0 && (
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-200 pb-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider mb-1">
-                Laptops & Gaming
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                MacBooks, Gaming Laptops & PlayStation Consoles
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Dell XPS, Alienware, Sony PS5 Slim, and MacBooks with top cash payouts.
-              </p>
-            </div>
-
-            <Link
-              href="/services"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
-            >
-              <span>Browse All Categories</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-            {laptopAndGamingProducts.map((product) => (
-              <ProductCard key={product.id || product._id} product={product} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4. WHY PEOPLE CHOOSE (EXACTLY 2 CARDS VISIBLE + HORIZONTAL SWIPE) */}
-      <WhyPeopleChooseSection />
-
-      {/* 5. DEDICATED SERVICE GUIDES */}
-      <section className="space-y-2 sm:space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-emerald-600 uppercase tracking-wider">
+      {/* 7. SELL BY SERVICE & CONDITION + 8. PICKUP AREAS + 9. FAQ & CTA BANNER */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12 sm:space-y-14">
+        {/* 7. Sell By Service & Condition (3 per row desktop, mobile swipe sideways) */}
+        <section id="services" className="space-y-4 scroll-mt-24">
+          <div className="border-b border-slate-200 pb-3">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#047857] uppercase tracking-wider">
               <Wrench size={13} />
               <span>Dedicated Services</span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-black text-slate-900 mt-0.5">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0f172a] mt-0.5">
               Sell By Service &amp; Condition
             </h2>
           </div>
-          <span className="sm:hidden text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold shrink-0">
-            Swipe →
-          </span>
-        </div>
 
-        <div className="flex overflow-x-auto pb-1.5 snap-x snap-mandatory gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 no-scrollbar">
-          {services.map((svc) => (
-            <Link
-              key={svc.slug}
-              href={`/sell/${svc.slug}`}
-              className="w-[78%] min-w-[230px] sm:w-auto sm:min-w-0 shrink-0 snap-start group bg-white border border-slate-200/80 hover:border-emerald-500 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-xs transition-all hover:shadow-md flex flex-col justify-between"
-            >
-              <div className="space-y-1.5 sm:space-y-2.5">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Smartphone size={18} />
+          <div className="flex overflow-x-auto pb-2 snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 no-scrollbar">
+            {services.map((svc) => (
+              <Link
+                key={svc.slug}
+                href={`/sell/${svc.slug}`}
+                className="w-[76%] min-w-[235px] sm:w-auto sm:min-w-0 shrink-0 snap-start group bg-white border border-slate-200 hover:border-[#047857] rounded-2xl p-4 sm:p-5 transition flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-2">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center">
+                    <Smartphone size={17} />
+                  </div>
+                  <h3 className="font-bold text-xs sm:text-sm text-[#0f172a] group-hover:text-[#047857] transition-colors">
+                    {svc.h1}
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                    {svc.subtitle}
+                  </p>
                 </div>
-                <h3 className="font-bold text-xs sm:text-base text-slate-900 group-hover:text-emerald-600 transition-colors">
-                  {svc.h1}
-                </h3>
-                <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed line-clamp-2">
-                  {svc.subtitle}
-                </p>
-              </div>
 
-              <div className="pt-2 sm:pt-3 flex items-center justify-between border-t border-slate-100 mt-2 sm:mt-3 text-[10px] sm:text-xs font-bold text-emerald-600">
-                <span>View Payouts &amp; Guide</span>
-                <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+                <div className="pt-3 flex items-center justify-between border-t border-slate-100 text-xs font-semibold text-[#047857]">
+                  <span>View Payouts &amp; Guide</span>
+                  <ArrowRight size={13} />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      {/* 6. DUBAI DOORSTEP PICKUP AREAS */}
-      <section id="locations" className="space-y-2 sm:space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-emerald-600 uppercase tracking-wider">
+        {/* 8. Pickup Areas (4 per row desktop + dynamic WhatsApp filler card, mobile swipe sideways) */}
+        <section id="locations" className="space-y-4 scroll-mt-24">
+          <div className="border-b border-slate-200 pb-3">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#047857] uppercase tracking-wider">
               <MapPin size={13} />
               <span>Dubai Doorstep Network</span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-black text-slate-900 mt-0.5">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0f172a] mt-0.5">
               Free 3-Hour Doorstep Pickup Across Dubai
             </h2>
           </div>
-          <span className="sm:hidden text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold shrink-0">
-            Swipe →
-          </span>
-        </div>
 
-        <div className="flex overflow-x-auto pb-1.5 snap-x snap-mandatory gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 no-scrollbar">
-          {locations.map((loc) => (
-            <Link
-              key={loc.slug}
-              href={`/sell/location/${loc.slug}`}
-              className="w-[78%] min-w-[230px] sm:w-auto sm:min-w-0 shrink-0 snap-start group bg-white border border-slate-200/80 hover:border-emerald-500 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl transition-all shadow-xs hover:shadow-md flex flex-col justify-between space-y-2.5 sm:space-y-4"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-emerald-600 transition-colors">
-                    {loc.locationName}
-                  </h3>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                    {loc.pickupSpeed}
-                  </span>
+          <div className="flex overflow-x-auto pb-2 snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
+            {locations.map((loc) => (
+              <Link
+                key={loc.slug}
+                href={`/sell/location/${loc.slug}`}
+                className="w-[74%] min-w-[225px] sm:w-auto sm:min-w-0 shrink-0 snap-start group bg-white border border-slate-200 hover:border-[#047857] p-4 rounded-2xl transition flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-sm text-[#0f172a] group-hover:text-[#047857] transition-colors">
+                      {loc.locationName}
+                    </h3>
+                    <span className="text-[10px] font-semibold text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                      {loc.pickupSpeed}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    {loc.coverageDescription}
+                  </p>
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                  {loc.coverageDescription}
-                </p>
-              </div>
 
-              <div className="pt-2 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs font-bold text-emerald-600">
-                <span>Book Pickup in {loc.locationName}</span>
-                <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
-          ))}
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#047857]">
+                  <span>Book Pickup in {loc.locationName}</span>
+                  <ArrowRight size={13} />
+                </div>
+              </Link>
+            ))}
+
+            {emptyLocationSlots > 0 && (
+              <a
+                href={`https://wa.me/971555549817?text=${encodeURIComponent(
+                  "Hi SellPhoneCash! I want to sell my device in Dubai. Please provide an instant cash estimate."
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`hidden sm:flex ${whatsappCardSpan} bg-[#047857] hover:bg-[#065f46] text-white rounded-2xl p-6 items-center justify-center gap-2 font-bold text-sm transition`}
+              >
+                <MessageCircle size={18} />
+                <span>WhatsApp Us Now</span>
+              </a>
+            )}
+          </div>
+        </section>
+
+        {/* 9. FAQ + CLOSING BANNER */}
+        <div id="faq" className="scroll-mt-24">
+          <SeoFaqSection
+            variant="hub"
+            faqs={hubFaqs}
+            title="Frequently Asked Questions About Selling Your Phone in Dubai"
+            subtitle="Transparent answers regarding payment, inspection, data security, and free pickup logistics."
+          />
         </div>
-      </section>
 
-      {/* 7. FAQ SECTION */}
-      <SeoFaqSection
-        faqs={hubFaqs}
-        title="Frequently Asked Questions About Selling Your Phone in Dubai"
-        subtitle="Transparent answers regarding payment, inspection, data security, and free pickup logistics."
-      />
-
-      {/* 8. HIGH-CONVERTING CTA BANNER */}
-      <SeoCtaBanner
-        heading="Ready to Get Top Cash for Your Device Today?"
-        subheading="Get a transparent valuation locked for 7 days. Free courier collection anywhere in Dubai within 3 hours."
-        quoteButtonText="Find Your Device & Sell"
-        quoteLink="#quick-valuation"
-        whatsappMessage="Hi SellPhoneCash! I want to sell my device in Dubai. Please provide an instant valuation quote."
-      />
+        <SeoCtaBanner
+          variant="hub"
+          heading="Ready to Get Top Cash for Your Device Today?"
+          subheading="Get a transparent valuation locked for 7 days. Free courier collection anywhere in Dubai within 3 hours."
+          quoteButtonText="Find Your Device & Sell"
+          quoteLink="#quick-valuation"
+          whatsappMessage="Hi SellPhoneCash! I want to sell my device in Dubai. Please provide an instant valuation quote."
+        />
+      </div>
     </div>
   );
 }

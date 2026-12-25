@@ -1,6 +1,15 @@
+export const dynamic = "force-dynamic";
+
 export const metadata = {
-  title: "Privacy Policy & Data Sanitization | SellPhoneCash",
+  title: "Privacy Policy & Data Sanitization",
   description: "Read our privacy guidelines. SellPhoneCash enforces strict personal data security and complete military-grade device data erasure on all bought mobiles.",
+  openGraph: {
+    title: "Privacy Policy & Data Sanitization | SellPhoneCash",
+    description: "Read our privacy guidelines. SellPhoneCash enforces strict personal data security and complete military-grade device data erasure on all bought mobiles.",
+    url: "https://www.sellphonecash.com/privacy-policy",
+    siteName: "SellPhoneCash",
+    type: "website",
+  },
 };
 
 const PrivacyPolicyPage = () => {

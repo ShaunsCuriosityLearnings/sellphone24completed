@@ -146,154 +146,107 @@ export default function LocationHeroPomaii({
   }, [selectedModel, selectedBrand, selectedCategory, products]);
 
   return (
-    <section className="relative w-full pt-1 pb-10 sm:pb-16 lg:pb-20">
-      
-      {/* ========================================================================= */}
-      {/* 1. HERO CONTAINER (WARM SCULPTED FRAME + RIGHT-ALIGNED LOCATION SHOWCASE)  */}
-      {/* ========================================================================= */}
-      <div className="relative w-full min-h-[480px] sm:min-h-[520px] lg:h-[560px] rounded-3xl sm:rounded-[40px] overflow-hidden shadow-xl border border-[#EBE5DA] bg-gradient-to-br from-[#FAF8F5] via-[#F5F2EB] to-[#ECE6DB] flex items-center">
-        
-        {/* Subtle decorative background watermarks & ambient nature tints */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Content Container: Two-Column Responsive Grid */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 py-8 sm:py-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
-            
-            {/* LEFT COLUMN: Editorial Text & CTAs (7 cols) */}
-            <div className="lg:col-span-7 space-y-3.5 sm:space-y-5 text-slate-900">
-              
-              {/* Top Eyebrow Pill with Nature/Tech Leaf Accent */}
-              <div className="inline-flex items-center gap-2 bg-white/90 border border-emerald-200/80 px-3.5 py-1.5 rounded-full shadow-xs backdrop-blur-xs">
-                <span className="text-emerald-700 text-xs">🌿</span>
-                <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-emerald-800">
-                  Doorstep Tech Buyback • {page.locationName}
-                </span>
-              </div>
-
-              {/* Main Editorial Headline */}
-              <h1 className="text-3xl sm:text-5xl lg:text-5xl xl:text-6xl font-black tracking-tight text-slate-900 leading-[1.08]">
-                {customH1 ? (
-                  customH1
-                ) : (
-                  <>
-                    Sell Your Tech. <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-600">
-                      Get Instant Cash.
-                    </span>
-                  </>
-                )}
-              </h1>
-
-              {/* Clear Subtitle */}
-              <p className="text-xs sm:text-sm lg:text-base text-slate-600 font-medium leading-relaxed max-w-lg">
-                {customSubtitle || (
-                  `Complimentary licensed courier collection across ${page.locationName} in under ${page.pickupSpeed}. On-the-spot device testing with immediate cash or bank transfer.`
-                )}
-              </p>
-
-              {/* Primary Action Button (Warm Amber/Orange Pill Button matching Pomaii) */}
-              <div className="pt-1 sm:pt-2 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/services"
-                  className="inline-flex items-center gap-2.5 bg-gradient-to-r from-amber-500 via-amber-600 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs sm:text-sm px-6 py-3.5 rounded-full shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <span>Instant Valuation</span>
-                  <ArrowRight size={15} />
-                </Link>
-
-                <a
-                  href={`https://wa.me/971555549817?text=${encodeURIComponent(
-                    `Hi SellPhoneCash! I am in ${page.locationName} and want to sell my device for instant cash. Please send courier pickup details.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-5 py-3.5 rounded-full shadow-md hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <span>WhatsApp Dispatch</span>
-                </a>
-              </div>
-
-              {/* Trust Micro-Checkmarks */}
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] font-bold text-slate-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600" />
-                  <span>Zero Pickup Fee</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600" />
-                  <span>100% Data Wiped</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600" />
-                  <span>Cash in Hand</span>
-                </span>
-              </div>
-
+    <section className="relative w-full">
+      {/* 1. DARK GREEN HERO */}
+      <div className="w-full bg-[#052e22] text-white pt-4 sm:pt-6 pb-16 sm:pb-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* LEFT COLUMN */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#6ee7b7]">
+              <span className="w-4 h-px bg-[#6ee7b7]" />
+              <span>Doorstep Tech Buyback · {page.locationName}</span>
             </div>
 
-            {/* RIGHT COLUMN: Location Photo Showcase (Untouched Resolution, Right-Aligned) */}
-            <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
-              <div className="relative w-full max-w-[460px] rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-slate-950 group">
-                
-                {/* Ambient Blurred Backdrop behind the image for smooth fill */}
-                <div className="absolute inset-0 scale-125 blur-xl opacity-35">
-                  <Image
-                    src={imgSrc}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    aria-hidden="true"
-                  />
-                </div>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+              {customH1 ? (
+                customH1
+              ) : (
+                <>
+                  Sell Your Tech.{" "}
+                  <span className="block text-[#6ee7b7]">Get Instant Cash.</span>
+                </>
+              )}
+            </h1>
 
-                {/* Natural Aspect Ratio Photo Showcase */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
-                  <Image
-                    src={imgSrc}
-                    alt={`Sell Your Phone in ${page.locationName}`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 460px"
-                    priority
-                    onError={() => setImgSrc(defaultHeroFallback)}
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                  {/* Subtle lower gradient vignette for badge readability */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none" />
-                </div>
+            <p className="text-xs sm:text-sm lg:text-base text-white/80 leading-relaxed max-w-lg">
+              {customSubtitle ||
+                `Complimentary licensed courier collection across ${page.locationName} in under ${page.pickupSpeed}. On-the-spot device testing with immediate cash or bank transfer.`}
+            </p>
 
-                {/* Floating Location & Arrival Speed Badges */}
-                <div className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-between pointer-events-none">
-                  <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full text-white text-xs font-bold border border-white/20 shadow-md">
-                    <MapPin size={13} className="text-emerald-400" />
-                    <span>{page.locationName}</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 shadow-xs">
-                    {page.pickupSpeed}
-                  </span>
-                </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <Link
+                href="/services"
+                className="inline-flex items-center justify-center gap-2 bg-[#6ee7b7] hover:bg-emerald-300 text-[#052e22] font-bold text-xs sm:text-sm px-6 py-3 rounded-full transition"
+              >
+                <span>Instant Valuation</span>
+                <ArrowRight size={15} />
+              </Link>
 
-              </div>
+              <a
+                href={`https://wa.me/971555549817?text=${encodeURIComponent(
+                  `Hi SellPhoneCash! I am in ${page.locationName} and want to sell my device for instant cash. Please send courier pickup details.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 border border-white/25 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm px-6 py-3 rounded-full transition"
+              >
+                <span>WhatsApp Dispatch</span>
+              </a>
             </div>
 
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] font-medium text-white/85">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="text-[#6ee7b7]" />
+                <span>Zero Pickup Fee</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="text-[#6ee7b7]" />
+                <span>100% Data Wiped</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="text-[#6ee7b7]" />
+                <span>Cash in Hand</span>
+              </span>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: Area Photo */}
+          <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
+            <div className="relative w-full max-w-[520px] rounded-2xl overflow-hidden border-2 border-white/20 bg-slate-900 shadow-2xl">
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <Image
+                  src={imgSrc}
+                  alt={`Sell Your Phone in ${page.locationName}`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 520px"
+                  priority
+                  onError={() => setImgSrc(defaultHeroFallback)}
+                  className="object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+              </div>
+
+              <div className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-between pointer-events-none">
+                <div className="flex items-center gap-1.5 bg-white text-[#0f172a] px-3 py-1 rounded-full text-xs font-bold shadow">
+                  <MapPin size={12} className="text-[#047857]" />
+                  <span>{page.locationName}</span>
+                </div>
+                <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#047857] text-white shadow">
+                  {page.pickupSpeed}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. FLOATING SEGMENTED VALUATION SEARCH BAR (Matching Pomaii Reference)    */}
-      {/* ========================================================================= */}
-      <div className="relative -mt-10 sm:-mt-14 z-30 max-w-5xl mx-auto px-3 sm:px-6">
-        <div className="bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-full shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] border border-slate-200/90 p-2 sm:p-2.5">
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 lg:gap-0 lg:divide-x divide-slate-100 items-center">
-            
-            {/* Segment 1: Category from Database */}
-            <div className="lg:col-span-3 px-3 py-1.5 sm:py-2">
-              <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                <Smartphone size={11} className="text-emerald-500" />
+      {/* 2. FLOATING SEARCH BAR OVERLAPPING HERO */}
+      <div className="relative -mt-8 sm:-mt-10 z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-0 lg:divide-x divide-slate-200 items-center">
+            <div className="lg:col-span-3 px-2 sm:px-3">
+              <label className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <Smartphone size={11} className="text-[#047857]" />
                 <span>Category</span>
               </label>
               <select
@@ -303,7 +256,7 @@ export default function LocationHeroPomaii({
                   setSelectedBrand("all");
                   setSelectedModel("all");
                 }}
-                className="w-full bg-transparent font-bold text-xs sm:text-sm text-slate-800 focus:outline-none cursor-pointer truncate mt-0.5"
+                className="w-full bg-transparent font-semibold text-xs sm:text-sm text-[#0f172a] focus:outline-none cursor-pointer truncate mt-1"
               >
                 {activeCategories.map((cat) => (
                   <option key={cat.id || cat.slug} value={cat.slug}>
@@ -313,10 +266,9 @@ export default function LocationHeroPomaii({
               </select>
             </div>
 
-            {/* Segment 2: Brand from Database */}
-            <div className="lg:col-span-3 px-3 py-1.5 sm:py-2">
-              <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                <Sparkles size={11} className="text-emerald-500" />
+            <div className="lg:col-span-3 px-2 sm:px-3">
+              <label className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <Sparkles size={11} className="text-[#047857]" />
                 <span>Brand</span>
               </label>
               <select
@@ -325,7 +277,7 @@ export default function LocationHeroPomaii({
                   setSelectedBrand(e.target.value);
                   setSelectedModel("all");
                 }}
-                className="w-full bg-transparent font-bold text-xs sm:text-sm text-slate-800 focus:outline-none cursor-pointer truncate mt-0.5"
+                className="w-full bg-transparent font-semibold text-xs sm:text-sm text-[#0f172a] focus:outline-none cursor-pointer truncate mt-1"
               >
                 <option value="all">All Brands</option>
                 {availableBrands.map((b) => (
@@ -336,16 +288,15 @@ export default function LocationHeroPomaii({
               </select>
             </div>
 
-            {/* Segment 3: Live Models from Database */}
-            <div className="lg:col-span-3 px-3 py-1.5 sm:py-2">
-              <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                <Laptop size={11} className="text-emerald-500" />
+            <div className="lg:col-span-3 px-2 sm:px-3">
+              <label className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                <Laptop size={11} className="text-[#047857]" />
                 <span>Target Model</span>
               </label>
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
-                className="w-full bg-transparent font-bold text-xs sm:text-sm text-slate-800 focus:outline-none cursor-pointer truncate mt-0.5"
+                className="w-full bg-transparent font-semibold text-xs sm:text-sm text-[#0f172a] focus:outline-none cursor-pointer truncate mt-1"
               >
                 <option value="all">All Available Models</option>
                 {availableModels.slice(0, 15).map((m) => (
@@ -356,24 +307,18 @@ export default function LocationHeroPomaii({
               </select>
             </div>
 
-            {/* Segment 4: Search Action Button */}
-            <div className="lg:col-span-3 p-1">
+            <div className="lg:col-span-3 lg:pl-3">
               <Link
                 href={targetSearchUrl}
-                className="w-full flex items-center justify-center gap-2 bg-slate-950 hover:bg-slate-900 text-white font-extrabold text-xs sm:text-sm py-3 sm:py-3.5 px-5 rounded-xl sm:rounded-full transition-all shadow-md hover:shadow-lg shadow-slate-950/20 group cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 bg-[#047857] hover:bg-[#065f46] text-white font-semibold text-xs sm:text-sm py-3 px-5 rounded-xl transition cursor-pointer"
               >
+                <Search size={14} />
                 <span>Calculate Value</span>
-                <div className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Search size={12} className="stroke-[3]" />
-                </div>
               </Link>
             </div>
-
           </div>
-
         </div>
       </div>
-
     </section>
   );
 }

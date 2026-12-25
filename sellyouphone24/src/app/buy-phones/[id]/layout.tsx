@@ -11,7 +11,7 @@ export async function generateMetadata({
     const product = await api.getBuyProductById(id);
     if (!product) {
       return {
-        title: "Certified Pre-Owned Device | SellPhoneCash",
+        title: "Certified Pre-Owned Device",
         description: "Certified pre-owned and refurbished mobile device in Dubai with 12-month store warranty.",
       };
     }
@@ -32,14 +32,14 @@ export async function generateMetadata({
         canonical: `/buy-phones/${id}`,
       },
       openGraph: {
-        title: `${title} | SellPhoneCash`,
+        title,
         description: desc,
         url: `https://www.sellphonecash.com/buy-phones/${id}`,
         images: [{ url: imageUrl, alt: product.title }],
       },
       twitter: {
         card: "summary_large_image",
-        title: `${title} | SellPhoneCash`,
+        title,
         description: desc,
         images: [imageUrl],
       },

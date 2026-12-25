@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { Smartphone, MapPin, Wrench, ArrowUpRight } from "lucide-react";
+import { Smartphone, MapPin, Wrench, ArrowUpRight, ChevronDown } from "lucide-react";
 import { SERVICE_PAGES, MODEL_PAGES, LOCATION_PAGES } from "@/lib/seoData";
 
 interface SeoInternalLinksProps {
@@ -13,6 +16,7 @@ interface SeoInternalLinksProps {
   selectedServices?: string[];
   selectedModels?: string[];
   selectedLocations?: string[];
+  variant?: "default" | "location" | "service";
 }
 
 export default function SeoInternalLinks({
@@ -26,7 +30,9 @@ export default function SeoInternalLinks({
   selectedServices,
   selectedModels,
   selectedLocations,
+  variant = "default",
 }: SeoInternalLinksProps) {
+  const [openSection, setOpenSection] = useState<string | null>(null);
   // Filter services
   const allServices = Object.values(SERVICE_PAGES);
   const filteredServices = (
@@ -56,6 +62,93 @@ export default function SeoInternalLinks({
   )
     .filter((l) => l.slug !== currentSlug)
     .slice(0, limitLocations);
+
+  if (variant === "location" || variant === "service") {
+    const columns = [
+      {
+        id: "services",
+        show: showServices && filteredServices.length > 0,
+        title: "Sell By Category",
+        links: filteredServices.map((svc) => ({
+          href: `/sell/${svc.slug}`,
+          label: `${svc.h1.replace(" in Dubai", "")} in Dubai`,
+        })),
+      },
+      {
+        id: "models",
+        show: showModels && filteredModels.length > 0,
+        title: "Popular Models",
+        links: filteredModels.map((m) => ({
+          href: `/sell/model/${m.slug}`,
+          label: `Sell ${m.modelName} Dubai`,
+        })),
+      },
+      {
+        id: "locations",
+        show: showLocations && filteredLocations.length > 0,
+        title: "Dubai Pickup Areas",
+        links: filteredLocations.map((loc) => ({
+          href: `/sell/location/${loc.slug}`,
+          label: `Sell Phone ${loc.locationName}`,
+        })),
+      },
+    ].filter((c) => c.show);
+
+    return (
+      <section className="pt-8 border-t border-slate-200 space-y-6">
+        <div className="space-y-1">
+          <h3 className="text-lg sm:text-2xl font-bold text-[#0f172a]">
+            Explore Dubai Trade-In &amp; Buyback Network
+          </h3>
+          <p className="text-xs text-slate-500 max-w-2xl">
+            SellPhoneCash provides instant valuations, guaranteed payouts, and free 3-hour doorstep collection across the entire UAE.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          {columns.map((col) => {
+            const isOpen = openSection === col.id;
+            return (
+              <div
+                key={col.id}
+                className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(isOpen ? null : col.id)}
+                  className="w-full flex items-center justify-between text-left md:cursor-default"
+                  aria-expanded={isOpen}
+                >
+                  <h4 className="font-bold text-xs sm:text-sm text-[#0f172a]">
+                    {col.title}
+                  </h4>
+                  <ChevronDown
+                    size={15}
+                    className={`md:hidden text-slate-500 transition-transform ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <ul className={`${isOpen ? "block" : "hidden md:block"} space-y-1.5 text-xs`}>
+                  {col.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        className="block py-1 text-slate-600 hover:text-[#047857] transition-colors"
+                      >
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="my-3 sm:my-8 pt-3 sm:pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-6">

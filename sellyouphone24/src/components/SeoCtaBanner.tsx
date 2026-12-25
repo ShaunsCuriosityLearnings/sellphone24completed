@@ -8,6 +8,7 @@ interface SeoCtaBannerProps {
   quoteButtonText?: string;
   whatsappMessage?: string;
   deviceName?: string;
+  variant?: "default" | "service" | "hub";
 }
 
 export default function SeoCtaBanner({
@@ -17,6 +18,7 @@ export default function SeoCtaBanner({
   quoteButtonText = "Get Instant Cash Quote",
   whatsappMessage,
   deviceName,
+  variant = "default",
 }: SeoCtaBannerProps) {
   const defaultHeading = deviceName
     ? `Ready to Sell Your ${deviceName} in Dubai?`
@@ -29,6 +31,57 @@ export default function SeoCtaBanner({
     whatsappMessage ||
       `Hi SellPhoneCash! I want to get an instant valuation for selling my ${deviceName || "phone"} in Dubai.`
   );
+
+  if (variant === "service" || variant === "hub") {
+    return (
+      <div className="rounded-2xl sm:rounded-3xl bg-[#052e22] text-white p-6 sm:p-10 text-center space-y-5">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6ee7b7]">
+          UAE Licensed &amp; Certified Buyback Partner
+        </div>
+
+        <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight max-w-2xl mx-auto">
+          {heading || defaultHeading}
+        </h2>
+
+        <p className="text-xs sm:text-sm text-white/75 max-w-xl mx-auto leading-relaxed">
+          {subheading || defaultSubheading}
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
+          <Link
+            href={quoteLink}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#6ee7b7] hover:bg-emerald-300 text-[#052e22] font-bold text-xs sm:text-sm transition"
+          >
+            <span>{quoteButtonText}</span>
+          </Link>
+
+          <a
+            href={`https://wa.me/971555549817?text=${finalWhatsappMsg}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full border border-white/25 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm transition"
+          >
+            <span>WhatsApp Us Now</span>
+          </a>
+        </div>
+
+        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-[11px] text-white/75">
+          <span className="inline-flex items-center gap-1.5">
+            <Truck size={14} className="text-[#6ee7b7]" />
+            <span>Free 3-Hour Doorstep Pickup</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock size={14} className="text-[#6ee7b7]" />
+            <span>7-Day Guaranteed Price Lock</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 size={14} className="text-[#6ee7b7]" />
+            <span>Instant Cash In Hand or Wire</span>
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-10 shadow-lg my-2 sm:my-8">

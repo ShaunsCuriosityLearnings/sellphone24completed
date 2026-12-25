@@ -66,9 +66,9 @@ export default function BuyFilterBar({
   };
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 space-y-3 shadow-2xs">
-      {/* Row 1: Category Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-xs">
+      {/* Category Navigation Tabs (Row 1 on Desktop, Row 2 on Mobile) */}
+      <div className="order-2 sm:order-1 flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-1 sm:border-b sm:border-slate-100 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {CATEGORY_TABS.map((tab) => {
           const isActive = activeCategory.toLowerCase() === tab.id;
           return (
@@ -76,10 +76,10 @@ export default function BuyFilterBar({
               key={tab.id}
               type="button"
               onClick={() => setActiveCategory(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                 isActive
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
+                  ? "bg-slate-950 text-white"
+                  : "bg-white border border-slate-200 text-slate-700 hover:text-slate-950 hover:bg-slate-50"
               }`}
             >
               {tab.label}
@@ -88,8 +88,8 @@ export default function BuyFilterBar({
         })}
       </div>
 
-      {/* Row 2: Search + Desktop Filters + Mobile Filter Toggle */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      {/* Search + Desktop Selects + Mobile Controls (Row 2 on Desktop, Row 1 + 3 on Mobile) */}
+      <div className="order-1 sm:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         {/* Search Input */}
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -152,51 +152,51 @@ export default function BuyFilterBar({
             <option value="rating">Top Rated</option>
           </select>
         </div>
-
-        {/* Mobile Controls */}
-        <div className="flex sm:hidden items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
-              hasActiveFilters || mobileFiltersOpen
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-slate-50 text-slate-700 border-slate-200"
-            }`}
-          >
-            <SlidersHorizontal size={13} />
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-bold flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            aria-label="Sort products"
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-medium text-slate-800 focus:outline-none"
-          >
-            <option value="featured">Featured</option>
-            <option value="price-low">Price: Low</option>
-            <option value="price-high">Price: High</option>
-            <option value="rating">Top Rated</option>
-          </select>
-        </div>
       </div>
 
-      {/* Category-Specific Brands Strip (appears after search/filter row when a category is selected) */}
+      {/* Mobile Filters + Sort Row (appears below Category Tabs on Mobile) */}
+      <div className="order-3 flex sm:hidden items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
+            hasActiveFilters || mobileFiltersOpen
+              ? "bg-slate-950 text-white border-slate-950"
+              : "bg-white text-slate-700 border-slate-200"
+          }`}
+        >
+          <SlidersHorizontal size={13} />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="w-4 h-4 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortOption)}
+          aria-label="Sort products"
+          className="flex-1 bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-medium text-slate-800 focus:outline-none"
+        >
+          <option value="featured">Sort: Featured</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+
+      {/* Category-Specific Brands Strip */}
       {activeCategory !== "all" && categoryBrands.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100">
+        <div className="order-4 flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <span className="text-[11px] font-medium text-slate-500 shrink-0">
             Brands:
           </span>
           <button
             type="button"
             onClick={() => setSelectedBrand("all")}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
               selectedBrand === "all"
                 ? "bg-emerald-600 text-white"
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -211,7 +211,7 @@ export default function BuyFilterBar({
                 key={b.name}
                 type="button"
                 onClick={() => setSelectedBrand(isSel ? "all" : b.name)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   isSel
                     ? "bg-emerald-600 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -226,7 +226,10 @@ export default function BuyFilterBar({
 
       {/* Mobile Expandable Filter Panel */}
       {mobileFiltersOpen && (
-        <div className="sm:hidden pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+        <div
+          id="mobile-filters-panel"
+          className="order-5 sm:hidden pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5"
+        >
           <div>
             <label className="text-[11px] font-medium text-slate-500 block mb-1">
               Brand
@@ -234,6 +237,7 @@ export default function BuyFilterBar({
             <select
               value={selectedBrand}
               onChange={(e) => setSelectedBrand(e.target.value)}
+              aria-label="Mobile filter by brand"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-medium text-slate-800"
             >
               <option value="all">All Brands</option>
@@ -252,6 +256,7 @@ export default function BuyFilterBar({
             <select
               value={budgetValue}
               onChange={(e) => handleBudgetChange(e.target.value)}
+              aria-label="Mobile filter by budget"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-medium text-slate-800"
             >
               <option value="all">Any Price</option>
@@ -265,7 +270,7 @@ export default function BuyFilterBar({
 
       {/* Active Filter Chips */}
       {hasActiveFilters && (
-        <div className="flex items-center flex-wrap gap-1.5 pt-1">
+        <div className="order-6 flex items-center flex-wrap gap-1.5 pt-1">
           {activeCategory !== "all" && (
             <button
               type="button"
@@ -323,4 +328,3 @@ export default function BuyFilterBar({
     </div>
   );
 }
-

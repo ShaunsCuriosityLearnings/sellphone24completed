@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { 
-  Menu, 
-  X, 
-  ChevronDown, 
-  Zap, 
-  ShoppingBag, 
-  ArrowRight, 
-  Grid, 
-  Sparkles, 
-  Phone, 
-  Truck, 
-  ShieldCheck, 
+import { useState, useEffect, useRef } from "react";
+import {
+  Menu,
+  X,
+  ChevronDown,
+  ShoppingBag,
+  ArrowRight,
+  Grid,
+  Sparkles,
+  Phone,
+  Truck,
+  ShieldCheck,
   Smartphone,
   Laptop,
   Tablet,
   Watch,
-  Gamepad2
+  Gamepad2,
+  Tv,
+  PlusCircle,
+  Award,
 } from "lucide-react";
 import { CategoryType, BrandType } from "@/types";
 import { api } from "@/lib/api";
@@ -46,21 +48,20 @@ const DEFAULT_SELL_CATEGORIES: CategoryType[] = [
 ];
 
 const DEFAULT_FALLBACK_BRANDS: BrandType[] = [
-  { id: "apple", name: "Apple", slug: "apple", logo: "🍎", categories: ["smartphones", "laptops", "tablets", "smartwatches"] },
-  { id: "samsung", name: "Samsung", slug: "samsung", logo: "📱", categories: ["smartphones", "tablets", "smartwatches", "tvs"] },
-  { id: "google", name: "Google", slug: "google", logo: "🔎", categories: ["smartphones", "smartwatches"] },
-  { id: "oneplus", name: "OnePlus", slug: "oneplus", logo: "➕", categories: ["smartphones", "tablets"] },
-  { id: "xiaomi", name: "Xiaomi", slug: "xiaomi", logo: "⚡", categories: ["smartphones", "tablets"] },
-  { id: "dell", name: "Dell", slug: "dell", logo: "💻", categories: ["laptops"] },
-  { id: "hp", name: "HP", slug: "hp", logo: "💻", categories: ["laptops"] },
-  { id: "lenovo", name: "Lenovo", slug: "lenovo", logo: "💻", categories: ["laptops", "tablets"] },
-  { id: "asus", name: "ASUS", slug: "asus", logo: "💻", categories: ["laptops", "games"] },
-  { id: "sony", name: "Sony", slug: "sony", logo: "🎮", categories: ["games", "tvs"] },
-  { id: "nintendo", name: "Nintendo", slug: "nintendo", logo: "🎮", categories: ["games"] },
-  { id: "microsoft", name: "Microsoft", slug: "microsoft", logo: "💻", categories: ["laptops", "tablets", "games"] },
+  { id: "apple", name: "Apple", slug: "apple", logo: "", categories: ["smartphones", "laptops", "tablets", "smartwatches"] },
+  { id: "samsung", name: "Samsung", slug: "samsung", logo: "", categories: ["smartphones", "tablets", "smartwatches", "tvs"] },
+  { id: "google", name: "Google", slug: "google", logo: "", categories: ["smartphones", "smartwatches"] },
+  { id: "oneplus", name: "OnePlus", slug: "oneplus", logo: "", categories: ["smartphones", "tablets"] },
+  { id: "xiaomi", name: "Xiaomi", slug: "xiaomi", logo: "", categories: ["smartphones", "tablets"] },
+  { id: "dell", name: "Dell", slug: "dell", logo: "", categories: ["laptops"] },
+  { id: "hp", name: "HP", slug: "hp", logo: "", categories: ["laptops"] },
+  { id: "lenovo", name: "Lenovo", slug: "lenovo", logo: "", categories: ["laptops", "tablets"] },
+  { id: "asus", name: "ASUS", slug: "asus", logo: "", categories: ["laptops", "games"] },
+  { id: "sony", name: "Sony", slug: "sony", logo: "", categories: ["games", "tvs"] },
+  { id: "nintendo", name: "Nintendo", slug: "nintendo", logo: "", categories: ["games"] },
+  { id: "microsoft", name: "Microsoft", slug: "microsoft", logo: "", categories: ["laptops", "tablets", "games"] },
 ];
 
-// Logical department sequence for certified retail store
 const BUY_CATEGORY_ORDER: Record<string, number> = {
   smartphones: 1,
   mobile: 1,
@@ -76,7 +77,6 @@ const BUY_CATEGORY_ORDER: Record<string, number> = {
   gaming: 5,
 };
 
-// Trade-in only categories that must NEVER appear under Buy-Phones
 const EXCLUDED_BUY_SLUGS = new Set([
   "tvs",
   "tv",
@@ -93,14 +93,16 @@ const isExcludedFromBuy = (slugOrName: string) => {
   return EXCLUDED_BUY_SLUGS.has(s) || s.includes("any-device") || s === "tv" || s === "tvs";
 };
 
-const getCategoryIcon = (slugOrName: string) => {
+const getCategoryIcon = (slugOrName: string, className = "text-emerald-700") => {
   const s = (slugOrName || "").toLowerCase();
-  if (s.includes("phone") || s.includes("mobile")) return <Smartphone size={13} className="text-emerald-400" />;
-  if (s.includes("laptop") || s.includes("macbook")) return <Laptop size={13} className="text-emerald-400" />;
-  if (s.includes("tablet") || s.includes("ipad")) return <Tablet size={13} className="text-emerald-400" />;
-  if (s.includes("watch")) return <Watch size={13} className="text-emerald-400" />;
-  if (s.includes("game") || s.includes("console")) return <Gamepad2 size={13} className="text-emerald-400" />;
-  return <Sparkles size={13} className="text-emerald-400" />;
+  if (s.includes("phone") || s.includes("mobile")) return <Smartphone size={14} className={className} />;
+  if (s.includes("laptop") || s.includes("macbook")) return <Laptop size={14} className={className} />;
+  if (s.includes("tablet") || s.includes("ipad")) return <Tablet size={14} className={className} />;
+  if (s.includes("watch")) return <Watch size={14} className={className} />;
+  if (s.includes("game") || s.includes("console")) return <Gamepad2 size={14} className={className} />;
+  if (s === "tv" || s === "tvs" || s.includes("television")) return <Tv size={14} className={className} />;
+  if (s.includes("any")) return <PlusCircle size={14} className={className} />;
+  return <Sparkles size={14} className={className} />;
 };
 
 const matchBrandToCategory = (brand: BrandType, category: CategoryType): boolean => {
@@ -108,7 +110,6 @@ const matchBrandToCategory = (brand: BrandType, category: CategoryType): boolean
   const bSlug = (brand.slug || "").toLowerCase();
   const bName = (brand.name || "").toLowerCase();
 
-  // Explicit category matching if brand.categories exists
   if (brand.categories && Array.isArray(brand.categories) && brand.categories.length > 0) {
     const catAliases =
       catSlug === "smartphones" || catSlug === "mobile"
@@ -144,30 +145,61 @@ const matchBrandToCategory = (brand: BrandType, category: CategoryType): boolean
     if (isMatch) return true;
   }
 
-  // Known defaults matching by brand name/slug if array matching wasn't matched
-  if (catSlug === "smartphones" || catSlug === "mobile") return ["apple", "samsung", "google", "oneplus", "xiaomi", "huawei", "oppo", "vivo"].includes(bName) || ["apple", "samsung", "google", "oneplus", "xiaomi", "huawei", "oppo", "vivo"].includes(bSlug);
-  if (catSlug === "laptops" || catSlug === "macbooks") return ["apple", "dell", "hp", "asus", "lenovo", "microsoft", "razer", "acer", "msi"].includes(bName) || ["apple", "dell", "hp", "asus", "lenovo", "microsoft", "razer", "acer", "msi"].includes(bSlug);
-  if (catSlug === "tablets" || catSlug === "ipads") return ["apple", "samsung", "oneplus", "lenovo", "microsoft", "xiaomi"].includes(bName) || ["apple", "samsung", "oneplus", "lenovo", "microsoft", "xiaomi"].includes(bSlug);
-  if (catSlug === "smartwatches" || catSlug === "watches") return ["apple", "samsung", "google", "garmin", "huawei"].includes(bName) || ["apple", "samsung", "google", "garmin", "huawei"].includes(bSlug);
-  if (catSlug === "games" || catSlug.includes("game") || catSlug.includes("console")) return ["sony", "microsoft", "nintendo", "valve", "asus", "lenovo", "meta", "msi"].includes(bName) || ["sony", "microsoft", "nintendo", "valve", "asus", "lenovo", "meta", "msi"].includes(bSlug);
-  if (catSlug === "tvs") return ["samsung", "lg", "sony", "tcl"].includes(bName) || ["samsung", "lg", "sony", "tcl"].includes(bSlug);
+  if (catSlug === "smartphones" || catSlug === "mobile")
+    return (
+      ["apple", "samsung", "google", "oneplus", "xiaomi", "huawei", "oppo", "vivo"].includes(bName) ||
+      ["apple", "samsung", "google", "oneplus", "xiaomi", "huawei", "oppo", "vivo"].includes(bSlug)
+    );
+  if (catSlug === "laptops" || catSlug === "macbooks")
+    return (
+      ["apple", "dell", "hp", "asus", "lenovo", "microsoft", "razer", "acer", "msi"].includes(bName) ||
+      ["apple", "dell", "hp", "asus", "lenovo", "microsoft", "razer", "acer", "msi"].includes(bSlug)
+    );
+  if (catSlug === "tablets" || catSlug === "ipads")
+    return (
+      ["apple", "samsung", "oneplus", "lenovo", "microsoft", "xiaomi"].includes(bName) ||
+      ["apple", "samsung", "oneplus", "lenovo", "microsoft", "xiaomi"].includes(bSlug)
+    );
+  if (catSlug === "smartwatches" || catSlug === "watches")
+    return (
+      ["apple", "samsung", "google", "garmin", "huawei"].includes(bName) ||
+      ["apple", "samsung", "google", "garmin", "huawei"].includes(bSlug)
+    );
+  if (catSlug === "games" || catSlug.includes("game") || catSlug.includes("console"))
+    return (
+      ["sony", "microsoft", "nintendo", "valve", "asus", "lenovo", "meta", "msi"].includes(bName) ||
+      ["sony", "microsoft", "nintendo", "valve", "asus", "lenovo", "meta", "msi"].includes(bSlug)
+    );
+  if (catSlug === "tvs")
+    return (
+      ["samsung", "lg", "sony", "tcl"].includes(bName) ||
+      ["samsung", "lg", "sony", "tcl"].includes(bSlug)
+    );
 
   return false;
 };
 
+const isImageLogo = (logo?: string) =>
+  Boolean(logo && (logo.startsWith("/") || logo.startsWith("http")));
+
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
   const pathname = usePathname();
   const isBuyPhones = pathname.startsWith("/buy-phones");
+  const isSellActive =
+    pathname === "/" ||
+    pathname.startsWith("/sell") ||
+    pathname.startsWith("/services") ||
+    pathname.startsWith("/products");
 
-  // Isolated Category & Brand State for Buy-Phones Store vs Sell Trade-In
   const [sellCategoriesList, setSellCategoriesList] = useState<CategoryType[]>(DEFAULT_SELL_CATEGORIES);
   const [sellBrandsList, setSellBrandsList] = useState<BrandType[]>(DEFAULT_FALLBACK_BRANDS);
-
   const [buyCategoriesList, setBuyCategoriesList] = useState<CategoryType[]>(DEFAULT_BUY_CATEGORIES);
   const [buyBrandsList, setBuyBrandsList] = useState<BrandType[]>(DEFAULT_FALLBACK_BRANDS);
-
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   const cart = useCartStore((state) => state.cart);
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
@@ -176,8 +208,8 @@ const Navbar = () => {
   const buyCartCount = buyCart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   useEffect(() => {
-    // 1. Fetch Sell Trade-In Categories & Brands
-    api.getCategories()
+    api
+      .getCategories()
       .then((data) => {
         if (data && data.length > 0) {
           const seenNames = new Set<string>();
@@ -194,20 +226,21 @@ const Navbar = () => {
       })
       .catch(() => {});
 
-    api.getBrands().then((fetchedBrands) => {
-      if (fetchedBrands && fetchedBrands.length > 0) {
-        setSellBrandsList(fetchedBrands);
-      }
-    }).catch(() => {});
+    api
+      .getBrands()
+      .then((fetchedBrands) => {
+        if (fetchedBrands && fetchedBrands.length > 0) {
+          setSellBrandsList(fetchedBrands);
+        }
+      })
+      .catch(() => {});
 
-    // 2. Fetch Buy-Phones Certified Tech Categories & Brands (Dedicated Isolated Database)
-    api.getBuyCategories()
+    api
+      .getBuyCategories()
       .then((data) => {
         if (data && data.length > 0) {
-          // Strictly exclude sell-only categories (e.g. TVs, Any Device)
           const validBuy = data.filter((cat) => !isExcludedFromBuy(cat.slug || cat.name));
           if (validBuy.length > 0) {
-            // Sort by certified store hierarchy: Smartphones -> Laptops -> Tablets -> Smartwatches -> Games
             const sorted = [...validBuy].sort((a, b) => {
               const orderA = BUY_CATEGORY_ORDER[a.slug?.toLowerCase()] ?? 99;
               const orderB = BUY_CATEGORY_ORDER[b.slug?.toLowerCase()] ?? 99;
@@ -219,7 +252,8 @@ const Navbar = () => {
       })
       .catch(() => {});
 
-    api.getBuyBrands()
+    api
+      .getBuyBrands()
       .then((fetchedBrands) => {
         if (fetchedBrands && fetchedBrands.length > 0) {
           setBuyBrandsList(fetchedBrands);
@@ -230,543 +264,776 @@ const Navbar = () => {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setActiveDropdown(null);
   }, [pathname]);
 
+  // Collapse desktop header to one thin sticky bar after scrolling
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled((prev) => (prev ? y > 40 : y > 80));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close menus on Escape key or outside click/tap
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveDropdown(null);
+        setMobileMenuOpen(false);
+      }
+    };
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setActiveDropdown(null);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+    };
+  }, []);
+
+  const activeCategoryDropdown = (() => {
+    if (!activeDropdown) return null;
+    if (isBuyPhones && activeDropdown.startsWith("buy-")) {
+      const slug = activeDropdown.slice(4);
+      const cat = buyCategoriesList.find((c) => c.slug === slug);
+      if (!cat) return null;
+      const catBrands = buyBrandsList.filter((b) => matchBrandToCategory(b, cat));
+      const displayBrands = catBrands.length > 0 ? catBrands.slice(0, 8) : buyBrandsList.slice(0, 8);
+      return { mode: "buy" as const, cat, displayBrands };
+    }
+    if (!isBuyPhones && activeDropdown.startsWith("sell-")) {
+      const slug = activeDropdown.slice(5);
+      const cat = sellCategoriesList.find((c) => c.slug === slug);
+      if (!cat) return null;
+      const catBrands = sellBrandsList.filter((b) => matchBrandToCategory(b, cat));
+      const displayBrands = catBrands.length > 0 ? catBrands.slice(0, 8) : sellBrandsList.slice(0, 8);
+      return { mode: "sell" as const, cat, displayBrands };
+    }
+    return null;
+  })();
+
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 shadow-xs max-w-full">
-      
-      {/* TOP ANNOUNCEMENT & TRUST TICKER BAR */}
-      <div className="bg-slate-950 text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-4 overflow-hidden">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 bg-white border-b border-slate-200/90 shadow-xs max-w-full overflow-x-clip"
+    >
+      {/* 1. TOP ANNOUNCEMENT STRIP (Hidden on desktop when scrolled) */}
+      <div
+        className={`bg-[#051812] text-white text-[11px] font-medium px-3 sm:px-6 transition-all ${
+          scrolled ? "lg:hidden py-1.5" : "py-2"
+        }`}
+      >
         <div className="max-w-7xl mx-auto flex justify-between items-center gap-2">
-          <div className="flex items-center gap-2 sm:gap-4 truncate">
-            <span className="inline-flex items-center gap-1 text-emerald-400 font-bold whitespace-nowrap">
-              🇦🇪 UAE #1 Buyback
+          <div className="flex items-center gap-4 truncate">
+            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold whitespace-nowrap">
+              <Award size={12} className="shrink-0" />
+              <span>UAE #1 Buyback</span>
             </span>
-            <span className="hidden sm:inline-block text-slate-600">•</span>
-            <span className="hidden sm:flex items-center gap-1 text-slate-300 truncate">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-300 truncate">
               <Truck size={12} className="text-emerald-400 shrink-0" />
-              Free Pickup Across Dubai
+              <span>Free Pickup Across Dubai</span>
             </span>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <a href="tel:0555549817" className="flex items-center gap-1 text-emerald-400 font-extrabold hover:underline">
-              <Phone size={11} />
+            <a
+              href="tel:0555549817"
+              className="inline-flex items-center gap-1.5 text-white hover:text-emerald-400 font-bold transition-colors"
+            >
+              <Phone size={11} className="text-emerald-400" />
               <span>0555549817</span>
             </a>
           </div>
         </div>
       </div>
 
-      {/* MAIN TOP HEADER BAR */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-2">
-          
-          {/* Logo & Brand */}
-          <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-lg sm:text-xl text-white shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform duration-300">
-              S
-            </div>
-            <span className="font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900">
-              SellPhone<span className="text-emerald-500">Cash</span>
-            </span>
-          </Link>
-
-          {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            
-            <div className="hidden md:flex items-center gap-4 text-sm font-semibold text-slate-600">
-              <Link
-                href="/buy-phones"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs transition ${
-                  pathname.startsWith("/buy-phones")
-                    ? "bg-emerald-500 text-slate-950 shadow-xs"
-                    : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200"
-                }`}
-              >
-                <Smartphone size={14} />
-                <span>Buy Phones</span>
-              </Link>
-              <Link href="/blogs" className="hover:text-emerald-600 transition">
-                Blogs
-              </Link>
-              <Link href="/about" className="hover:text-emerald-600 transition">
-                About Us
-              </Link>
-              <Link href="/contact" className="hover:text-emerald-600 transition">
-                Contact
-              </Link>
-            </div>
-
-            {/* Buy Phones Store Cart Pill */}
-            {buyCartCount > 0 && (
-              <Link
-                href="/buy-phones/cart"
-                className="relative px-2.5 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center gap-1.5 font-bold text-xs shrink-0 shadow-xs"
-                title="View Buy Phones Store Cart"
-              >
-                <ShoppingBag size={14} className="text-emerald-400" />
-                <span className="hidden sm:inline">Store Cart</span>
-                <span className="bg-emerald-500 text-slate-950 font-black rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-[10px]">
-                  {buyCartCount}
+      {/* 2. SCROLLED COMPACT THIN BAR (Desktop lg+ only when scrolled) */}
+      {scrolled && (
+        <div className="hidden lg:block bg-white">
+          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+            <div className="flex items-center justify-between h-[60px] gap-4">
+              {/* Logo */}
+              <Link href="/" className="flex items-center gap-2 group shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#047857] flex items-center justify-center font-extrabold text-base text-white shadow-xs group-hover:scale-105 transition-transform">
+                  S
+                </div>
+                <span className="font-extrabold text-lg tracking-tight text-slate-950">
+                  SellPhone<span className="text-[#047857]">Cash</span>
                 </span>
               </Link>
-            )}
 
-            {/* Sell List Cart Pill */}
-            {cartCount > 0 && (
-              <Link
-                href="/cart"
-                className="relative px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition flex items-center gap-1.5 font-bold text-xs border border-emerald-200/60 shrink-0"
-              >
-                <ShoppingBag size={15} />
-                <span className="hidden sm:inline">Sell List</span>
-                <span className="bg-emerald-600 text-white rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-[10px]">
-                  {cartCount}
-                </span>
-              </Link>
-            )}
+              {/* Inline Categories */}
+              <nav aria-label="Scrolled categories" className="flex items-center gap-1 h-full overflow-x-auto [scrollbar-width:none]">
+                {(isBuyPhones ? buyCategoriesList : sellCategoriesList).map((category) => {
+                  const keyPrefix = isBuyPhones ? "buy-" : "sell-";
+                  const dropdownKey = `${keyPrefix}${category.slug}`;
+                  const isOpen = activeDropdown === dropdownKey;
+                  const href = isBuyPhones
+                    ? `/buy-phones?category=${category.slug}`
+                    : category.slug === "any-device"
+                    ? "/sell-any-device"
+                    : `/services/${category.slug}`;
+                  return (
+                    <div
+                      key={category.id || category.slug}
+                      className="relative h-full flex items-center"
+                      onMouseEnter={() => setActiveDropdown(dropdownKey)}
+                      onMouseLeave={() => setActiveDropdown(null)}
+                    >
+                      <Link
+                        href={href}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                          isOpen
+                            ? "text-[#047857] bg-emerald-50"
+                            : "text-slate-700 hover:text-slate-950 hover:bg-slate-50"
+                        }`}
+                      >
+                        {category.name}
+                      </Link>
+                    </div>
+                  );
+                })}
+              </nav>
 
-            {/* Instant Quote CTA Button */}
-            <Link
-              href="/services"
-              className="hidden sm:inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 hover:shadow-lg transition-all shrink-0 cursor-pointer"
-            >
-              <Zap size={15} className="fill-slate-950" />
-              <span>Instant Quote</span>
+              {/* Right Actions */}
+              <div className="flex items-center gap-3 shrink-0">
+                {buyCartCount > 0 && (
+                  <Link
+                    href="/buy-phones/cart"
+                    className="relative px-2.5 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition inline-flex items-center gap-1.5 font-bold text-xs"
+                    title="View Buy Phones Store Cart"
+                  >
+                    <ShoppingBag size={13} className="text-emerald-400" />
+                    <span className="bg-emerald-500 text-slate-950 rounded-full w-4 h-4 flex items-center justify-center text-[10px]">
+                      {buyCartCount}
+                    </span>
+                  </Link>
+                )}
+
+                {cartCount > 0 && (
+                  <Link
+                    href="/cart"
+                    className="relative px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition inline-flex items-center gap-1.5 font-bold text-xs"
+                  >
+                    <ShoppingBag size={13} />
+                    <span className="bg-emerald-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">
+                      {cartCount}
+                    </span>
+                  </Link>
+                )}
+
+                <Link
+                  href={isBuyPhones ? "/" : "/buy-phones"}
+                  className="text-xs font-bold text-[#047857] hover:text-[#065f46] whitespace-nowrap transition-colors"
+                >
+                  {isBuyPhones ? "Sell Device" : "Buy Phones"}
+                </Link>
+
+                <Link
+                  href="/services"
+                  className="inline-flex items-center justify-center bg-[#047857] hover:bg-[#065f46] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-colors whitespace-nowrap"
+                >
+                  Instant Quote
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. MAIN HEADER ROW (Normal top-of-page on Desktop, always visible on Mobile/Tablet) */}
+      <div className={scrolled ? "lg:hidden" : ""}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-3">
+            {/* Logo & Brand */}
+            <Link href="/" className="flex items-center gap-2 group shrink-0 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#047857] flex items-center justify-center font-extrabold text-lg sm:text-xl text-white shadow-sm group-hover:scale-105 transition-transform duration-300 shrink-0">
+                S
+              </div>
+              <span className="font-extrabold text-base sm:text-2xl tracking-tight text-slate-950 truncate">
+                SellPhone<span className="text-[#047857]">Cash</span>
+              </span>
             </Link>
 
-            {/* MOBILE MENU TOGGLE */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-emerald-500 hover:text-slate-950 lg:hidden transition flex items-center justify-center shrink-0 cursor-pointer shadow-md"
-              aria-label="Toggle Navigation Menu"
-            >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+            {/* Center Segmented Switch: Sell Device / Buy Phones (Desktop) */}
+            <div className="hidden lg:flex items-center bg-slate-100 p-1 rounded-full border border-slate-200/70">
+              <Link
+                href="/"
+                className={`px-5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  isSellActive
+                    ? "bg-slate-950 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-950"
+                }`}
+              >
+                Sell Device
+              </Link>
+              <Link
+                href="/buy-phones"
+                className={`px-5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  isBuyPhones
+                    ? "bg-slate-950 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-950"
+                }`}
+              >
+                Buy Phones
+              </Link>
+            </div>
 
-          </div>
-        </div>
-      </div>
-
-      {/* ROW 2: CATEGORY NAVIGATION BAR (DESKTOP) */}
-      <div className="hidden lg:block bg-slate-900 text-white border-t border-slate-800 relative z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-11 text-xs font-bold tracking-wide">
-            
-            {isBuyPhones ? (
-              // =========================================================================
-              // DEDICATED BUY PHONES STORE CATEGORY BAR (When in /buy-phones flow)
-              // =========================================================================
-              <>
-                {/* Left: Store Home Pill */}
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/buy-phones"
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-                      pathname === "/buy-phones"
-                        ? "bg-emerald-500 text-slate-950 font-black shadow-xs"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    }`}
-                  >
-                    <Grid size={14} className={pathname === "/buy-phones" ? "text-slate-950" : "text-emerald-400"} />
-                    <span>All Certified Tech</span>
-                  </Link>
-                </div>
-
-                {/* Center: Main Categories Sequence (Smartphones, Laptops, Tablets, Smartwatches, Gaming & Consoles) with Dynamic Brands Dropdowns */}
-                <div className="flex items-center gap-1 xl:gap-2 h-full">
-                  {buyCategoriesList.map((category) => {
-                    const categoryBrands = buyBrandsList.filter((b) => matchBrandToCategory(b, category));
-                    const displayBrands = categoryBrands.length > 0 ? categoryBrands.slice(0, 8) : buyBrandsList.slice(0, 6);
-                    const hasBrands = displayBrands.length > 0;
-                    const dropdownKey = `buy-${category.slug}`;
-
-                    return (
-                      <div
-                        key={category.id || category.slug}
-                        className="relative group h-full flex items-center"
-                        onMouseEnter={() => setActiveDropdown(dropdownKey)}
-                        onMouseLeave={() => setActiveDropdown(null)}
-                      >
-                        <Link
-                          href={`/buy-phones?category=${category.slug}`}
-                          className={`px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5 whitespace-nowrap ${
-                            pathname.includes(`/buy-phones`) && pathname.includes(category.slug)
-                              ? "text-emerald-400 bg-slate-800 font-extrabold"
-                              : "text-slate-300 hover:text-white hover:bg-slate-800"
-                          }`}
-                        >
-                          {getCategoryIcon(category.slug || category.name)}
-                          <span>{category.name}</span>
-                          {hasBrands && (
-                            <ChevronDown size={11} className="text-slate-400 group-hover:text-emerald-400 transition-transform group-hover:rotate-180" />
-                          )}
-                        </Link>
-
-                        {/* Dropdown Menu: Brands Linked to this Category */}
-                        {activeDropdown === dropdownKey && hasBrands && (
-                          <div className="absolute top-full left-0 w-72 bg-white text-slate-900 border border-slate-200 shadow-2xl rounded-2xl p-3.5 z-50 animate-in fade-in slide-in-from-top-2">
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-2 border-b border-slate-100 flex justify-between items-center">
-                              <span>Certified {category.name} Brands</span>
-                              <span className="text-[9px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md font-bold">12M Warranty</span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-1.5 pt-2.5">
-                              {displayBrands.map((brand) => (
-                                <Link
-                                  key={brand.id || brand._id || brand.name}
-                                  href={`/buy-phones/brand/${brand.slug}?category=${category.slug}`}
-                                  className="flex items-center gap-2 p-2 rounded-xl hover:bg-emerald-50/70 hover:border-emerald-200 transition border border-transparent group/item"
-                                >
-                                  <div className="w-6 h-6 flex items-center justify-center text-xs shrink-0 rounded-lg bg-slate-100 group-hover/item:bg-white transition">
-                                    {(brand.logo && (brand.logo.startsWith("/") || brand.logo.startsWith("http"))) ? (
-                                      <div className="relative w-4 h-4">
-                                        <Image src={brand.logo} alt={brand.name} fill className="object-contain" />
-                                      </div>
-                                    ) : (
-                                      <span>{brand.logo || "📱"}</span>
-                                    )}
-                                  </div>
-                                  <span className="text-xs font-bold text-slate-700 group-hover/item:text-emerald-700 truncate">{brand.name}</span>
-                                </Link>
-                              ))}
-                            </div>
-
-                            <div className="mt-2.5 pt-2 border-t border-slate-100 text-center">
-                              <Link
-                                href={`/buy-phones?category=${category.slug}`}
-                                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
-                              >
-                                <span>Browse All Certified {category.name}</span>
-                                <ArrowRight size={11} />
-                              </Link>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Right: Trust Badge & Mode Switch to Sell Phone */}
-                <div className="flex items-center gap-3">
-                  <div className="hidden xl:flex items-center gap-1 text-emerald-400 text-[11px] font-bold">
-                    <ShieldCheck size={13} />
-                    <span>12M Store Warranty</span>
-                  </div>
-
-                  <Link
-                    href="/services"
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 border border-slate-700 text-[11px] font-bold transition inline-flex items-center gap-1.5"
-                    title="Switch to Sell Phone Trade-In Portal"
-                  >
-                    <span>Sell Phone for Cash</span>
-                    <ArrowRight size={11} className="text-emerald-400" />
-                  </Link>
-                </div>
-              </>
-            ) : (
-              // =========================================================================
-              // STANDARD SELL PHONES CATEGORY BAR (When in trade-in / services flow)
-              // =========================================================================
-              <>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/services"
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
-                      pathname === "/services" ? "bg-emerald-500 text-white" : "text-slate-300 hover:text-white hover:bg-slate-800"
-                    }`}
-                  >
-                    <Grid size={14} className="text-emerald-400" />
-                    <span>All Sell Services</span>
-                  </Link>
-                </div>
-
-                <div className="flex items-center gap-1 xl:gap-2 h-full">
-                  {sellCategoriesList.map((category) => {
-                    const categoryBrands = sellBrandsList.filter((b) => matchBrandToCategory(b, category));
-                    const displayBrands = categoryBrands.length > 0 ? categoryBrands.slice(0, 6) : sellBrandsList.slice(0, 6);
-                    const hasBrands = displayBrands.length > 0;
-
-                    return (
-                      <div
-                        key={category.id || category.slug}
-                        className="relative group h-full flex items-center"
-                        onMouseEnter={() => setActiveDropdown(category.slug)}
-                        onMouseLeave={() => setActiveDropdown(null)}
-                      >
-                        <Link
-                          href={category.slug === 'any-device' ? '/sell-any-device' : `/services/${category.slug}`}
-                          className={`px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1 whitespace-nowrap ${
-                            pathname.includes(`/services/${category.slug}`)
-                              ? "text-emerald-400 bg-slate-800"
-                              : "text-slate-300 hover:text-white hover:bg-slate-800"
-                          }`}
-                        >
-                          <span>{category.name}</span>
-                          {hasBrands && (
-                            <ChevronDown size={12} className="text-slate-400 group-hover:text-emerald-400 transition-transform group-hover:rotate-180" />
-                          )}
-                        </Link>
-
-                        {activeDropdown === category.slug && hasBrands && (
-                          <div className="absolute top-full left-0 w-64 bg-white text-slate-900 border border-slate-200 shadow-2xl rounded-2xl p-3.5 z-50 animate-in fade-in slide-in-from-top-2">
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-2 border-b border-slate-100 flex justify-between items-center">
-                              <span>Popular {category.name} Brands</span>
-                              <span className="text-[9px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md font-bold">Instant Cash</span>
-                            </div>
-                            <div className="grid grid-cols-2 gap-1.5 pt-2.5">
-                              {displayBrands.map((brand) => (
-                                <Link
-                                  key={brand.id || brand._id || brand.name}
-                                  href={`/services/${category.slug}?brand=${brand.slug}`}
-                                  className="flex items-center gap-2 p-2 rounded-xl hover:bg-emerald-50/70 hover:border-emerald-200 transition border border-transparent group/item"
-                                >
-                                  <div className="w-6 h-6 flex items-center justify-center text-xs shrink-0 rounded-lg bg-slate-100 group-hover/item:bg-white transition">
-                                    {(brand.logo && (brand.logo.startsWith("/") || brand.logo.startsWith("http"))) ? (
-                                      <div className="relative w-4 h-4">
-                                        <Image src={brand.logo} alt={brand.name} fill className="object-contain" />
-                                      </div>
-                                    ) : (
-                                      <span>{brand.logo || "📱"}</span>
-                                    )}
-                                  </div>
-                                  <span className="text-xs font-bold text-slate-700 group-hover/item:text-emerald-700 truncate">{brand.name}</span>
-                                </Link>
-                              ))}
-                            </div>
-                            <div className="mt-2.5 pt-2 border-t border-slate-100 text-center">
-                              <Link
-                                href={category.slug === 'any-device' ? '/sell-any-device' : `/services/${category.slug}`}
-                                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
-                              >
-                                <span>View All {category.name} Models</span>
-                                <ArrowRight size={11} />
-                              </Link>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="hidden xl:flex items-center gap-1.5 text-emerald-400 text-[11px]">
-                  <Sparkles size={13} />
-                  <span>Instant UAE Cash Valuation</span>
-                </div>
-              </>
-            )}
-
-          </div>
-        </div>
-      </div>
-
-      {/* MOBILE DRAWER NAVIGATION */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-6 space-y-4 animate-in slide-in-from-top-4 duration-200 shadow-2xl absolute top-full left-0 w-full z-50 max-h-[85vh] overflow-y-auto">
-          
-          {isBuyPhones ? (
-            // =========================================================================
-            // DEDICATED BUY PHONES STORE MOBILE DRAWER
-            // =========================================================================
-            <>
-              {/* Store Highlight Card */}
-              <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 p-3.5 rounded-2xl border border-emerald-500/20">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                    <Grid size={13} className="text-emerald-600" />
-                    Buy Tech Certified Store
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    12M Warranty
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/buy-phones"
-                    className="flex-1 bg-emerald-500 text-slate-950 font-bold text-xs py-2 px-3 rounded-xl text-center shadow-xs hover:bg-emerald-600 transition"
-                  >
-                    All Certified Tech
-                  </Link>
-                  {buyCartCount > 0 && (
-                    <Link
-                      href="/buy-phones/cart"
-                      className="bg-slate-900 text-white font-bold text-xs py-2 px-3 rounded-xl flex items-center gap-1.5 shadow-xs"
-                    >
-                      <ShoppingBag size={13} className="text-emerald-400" />
-                      <span>Store Cart ({buyCartCount})</span>
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              {/* Browse Store Categories & Linked Brands */}
-              <div className="space-y-1">
-                <div className="text-slate-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
-                  Store Categories & Brands
-                </div>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {buyCategoriesList.map((category) => {
-                    const categoryBrands = buyBrandsList.filter((b) => matchBrandToCategory(b, category));
-                    return (
-                      <div key={category.id || category.slug} className="rounded-xl border border-slate-100 overflow-hidden bg-white">
-                        <Link
-                          href={`/buy-phones?category=${category.slug}`}
-                          className="flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-slate-50/70 hover:bg-emerald-50 hover:text-emerald-700 transition"
-                        >
-                          <span className="flex items-center gap-2">
-                            {getCategoryIcon(category.slug || category.name)}
-                            <span>{category.name}</span>
-                          </span>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-                            Browse All
-                          </span>
-                        </Link>
-                        {categoryBrands.length > 0 && (
-                          <div className="px-3 py-2 bg-white flex flex-wrap gap-1.5 border-t border-slate-100">
-                            {categoryBrands.slice(0, 6).map((brand) => (
-                              <Link
-                                key={brand.id || brand._id || brand.name}
-                                href={`/buy-phones/brand/${brand.slug}?category=${category.slug}`}
-                                className="text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-2.5 py-1 rounded-lg transition border border-slate-100"
-                              >
-                                {brand.name}
-                              </Link>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Shop by Condition & Budget */}
-              <div className="space-y-1">
-                <div className="text-slate-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
-                  Condition & Price Filters
-                </div>
-                <div className="grid grid-cols-1 gap-1">
-                  <Link
-                    href="/buy-phones?condition=Pristine"
-                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-xl"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Sparkles size={13} className="text-amber-500" />
-                      <span>Pristine (Like New) Handsets</span>
-                    </span>
-                    <ArrowRight size={13} className="text-slate-300" />
-                  </Link>
-                  <Link
-                    href="/buy-phones?budget=under-1500"
-                    className="flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-xl"
-                  >
-                    <span>Handsets Under AED 1,500</span>
-                    <ArrowRight size={13} className="text-slate-300" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Switch to Sell Mode */}
-              <div className="pt-2">
+            {/* Right Header Actions */}
+            <div className="flex items-center gap-2 sm:gap-4">
+              <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5 text-xs sm:text-sm font-semibold text-slate-700">
                 <Link
-                  href="/services"
-                  className="w-full flex items-center justify-between bg-slate-900 text-white py-3 px-4 rounded-xl text-xs font-bold transition shadow-md hover:bg-slate-800"
+                  href="/blogs"
+                  className={`hover:text-[#047857] transition-colors ${
+                    pathname.startsWith("/blogs") ? "text-[#047857]" : ""
+                  }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Zap size={15} className="text-emerald-400" />
-                    <span>Want to Sell a Phone for Cash?</span>
-                  </span>
-                  <ArrowRight size={14} className="text-emerald-400" />
-                </Link>
-              </div>
-            </>
-          ) : (
-            // =========================================================================
-            // STANDARD SELL PHONES MOBILE DRAWER
-            // =========================================================================
-            <>
-              {/* BUY PHONES STORE HIGHLIGHT (MOBILE) */}
-              <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 p-3.5 rounded-2xl border border-emerald-500/20">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                    <Smartphone size={13} className="text-emerald-600" />
-                    Buy Phones Store
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    12M Warranty
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/buy-phones"
-                    className="flex-1 bg-emerald-500 text-slate-950 font-bold text-xs py-2 px-3 rounded-xl text-center shadow-xs hover:bg-emerald-600 transition"
-                  >
-                    Browse All Phones
-                  </Link>
-                  {buyCartCount > 0 && (
-                    <Link
-                      href="/buy-phones/cart"
-                      className="bg-slate-900 text-white font-bold text-xs py-2 px-3 rounded-xl flex items-center gap-1.5 shadow-xs"
-                    >
-                      <ShoppingBag size={13} className="text-emerald-400" />
-                      <span>Cart ({buyCartCount})</span>
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="text-slate-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
-                  Sell Devices
-                </div>
-                <div className="grid grid-cols-1 gap-1">
-                  <Link
-                    href="/services"
-                    className="flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition"
-                  >
-                    <span>All Services & Categories</span>
-                    <ArrowRight size={14} className="text-slate-400" />
-                  </Link>
-                  {sellCategoriesList.map((category) => (
-                    <Link
-                      key={category.id || category.slug}
-                      href={category.slug === 'any-device' ? '/sell-any-device' : `/services/${category.slug}`}
-                      className="flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-600 rounded-xl transition"
-                    >
-                      <span>Sell {category.name}</span>
-                      <ArrowRight size={14} className="text-slate-300" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs font-bold text-slate-600">
-                <Link href="/blogs" className="py-2.5 bg-slate-50 rounded-xl hover:bg-slate-100">
                   Blogs
                 </Link>
-                <Link href="/about" className="py-2.5 bg-slate-50 rounded-xl hover:bg-slate-100">
+                <Link
+                  href="/about"
+                  className={`hover:text-[#047857] transition-colors ${
+                    pathname === "/about" ? "text-[#047857]" : ""
+                  }`}
+                >
                   About Us
                 </Link>
-                <Link href="/contact" className="py-2.5 bg-slate-50 rounded-xl hover:bg-slate-100">
+                <Link
+                  href="/contact"
+                  className={`hover:text-[#047857] transition-colors ${
+                    pathname === "/contact" ? "text-[#047857]" : ""
+                  }`}
+                >
                   Contact
                 </Link>
+              </nav>
+
+              {/* Buy Phones Store Cart Pill */}
+              {buyCartCount > 0 && (
+                <Link
+                  href="/buy-phones/cart"
+                  className="relative px-2.5 py-1.5 rounded-xl bg-slate-950 text-white hover:bg-slate-800 transition flex items-center gap-1.5 font-bold text-xs shrink-0 shadow-xs"
+                  title="View Buy Phones Store Cart"
+                >
+                  <ShoppingBag size={14} className="text-emerald-400" />
+                  <span className="hidden sm:inline">Store Cart</span>
+                  <span className="bg-emerald-500 text-slate-950 font-black rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-[10px]">
+                    {buyCartCount}
+                  </span>
+                </Link>
+              )}
+
+              {/* Sell List Cart Pill */}
+              {cartCount > 0 && (
+                <Link
+                  href="/cart"
+                  className="relative px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-1.5 font-bold text-xs border border-emerald-200/70 shrink-0"
+                >
+                  <ShoppingBag size={15} />
+                  <span className="hidden sm:inline">Sell List</span>
+                  <span className="bg-[#047857] text-white rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-[10px]">
+                    {cartCount}
+                  </span>
+                </Link>
+              )}
+
+              {/* Desktop Instant Quote CTA Button */}
+              <Link
+                href="/services"
+                className="hidden lg:inline-flex items-center justify-center bg-[#047857] hover:bg-[#065f46] text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+              >
+                Instant Quote
+              </Link>
+
+              {/* Mobile Call Icon Button */}
+              <a
+                href="tel:0555549817"
+                aria-label="Call 0555549817"
+                className="lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-white text-[#047857] hover:bg-emerald-50 flex items-center justify-center transition-colors shrink-0"
+              >
+                <Phone size={18} />
+              </a>
+
+              {/* MOBILE MENU TOGGLE */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="w-10 h-10 rounded-xl bg-slate-950 text-white hover:bg-[#047857] lg:hidden transition flex items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Toggle Navigation Menu"
+                aria-expanded={mobileMenuOpen}
+              >
+                {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. DESKTOP CATEGORY BAR (WHITE) */}
+        <div className="hidden lg:block bg-white border-t border-slate-100 relative z-40">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-12 text-xs font-semibold">
+              {isBuyPhones ? (
+                <>
+                  {/* Left: All Certified Tech */}
+                  <div className="flex items-center shrink-0">
+                    <Link
+                      href="/buy-phones"
+                      className={`inline-flex items-center gap-1.5 py-3 border-b-2 transition-colors whitespace-nowrap ${
+                        pathname === "/buy-phones"
+                          ? "border-[#047857] text-slate-950 font-bold"
+                          : "border-transparent text-slate-600 hover:text-slate-950"
+                      }`}
+                    >
+                      <Grid size={14} className="text-[#047857]" />
+                      <span>All Certified Tech</span>
+                    </Link>
+                  </div>
+
+                  {/* Center: Buy Categories */}
+                  <div className="flex items-center gap-1 xl:gap-2 h-full">
+                    {buyCategoriesList.map((category) => {
+                      const catBrands = buyBrandsList.filter((b) => matchBrandToCategory(b, category));
+                      const hasBrands = (catBrands.length > 0 ? catBrands : buyBrandsList).length > 0;
+                      const dropdownKey = `buy-${category.slug}`;
+                      const isOpen = activeDropdown === dropdownKey;
+
+                      return (
+                        <div
+                          key={category.id || category.slug}
+                          className="relative h-full flex items-center"
+                          onMouseEnter={() => setActiveDropdown(dropdownKey)}
+                          onMouseLeave={() => setActiveDropdown(null)}
+                        >
+                          <Link
+                            href={`/buy-phones?category=${category.slug}`}
+                            className={`px-2.5 py-3 border-b-2 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+                              isOpen || pathname.includes(category.slug)
+                                ? "border-[#047857] text-slate-950 font-bold"
+                                : "border-transparent text-slate-700 hover:text-slate-950"
+                            }`}
+                          >
+                            {getCategoryIcon(category.slug || category.name, "text-[#047857]")}
+                            <span>{category.name}</span>
+                          </Link>
+                          {hasBrands && (
+                            <button
+                              type="button"
+                              aria-label={`Toggle ${category.name} brands`}
+                              aria-expanded={isOpen}
+                              onClick={(e) =>
+                                setActiveDropdown((prev) =>
+                                  e.detail === 0 && prev === dropdownKey ? null : dropdownKey
+                                )
+                              }
+                              className="p-1 text-slate-400 hover:text-[#047857] cursor-pointer"
+                            >
+                              <ChevronDown
+                                size={12}
+                                className={`transition-transform ${isOpen ? "rotate-180 text-[#047857]" : ""}`}
+                              />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right: 12M Store Warranty & Sell Phone for Cash */}
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="hidden xl:inline-flex items-center gap-1 text-[#047857] text-[11px] font-bold">
+                      <ShieldCheck size={13} />
+                      <span>12M Store Warranty</span>
+                    </span>
+                    <Link
+                      href="/services"
+                      className="px-3 py-1.5 rounded-lg bg-white text-slate-800 hover:bg-slate-50 border border-slate-200 text-[11px] font-bold transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <span>Sell Phone for Cash</span>
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Left: All Sell Services */}
+                  <div className="flex items-center shrink-0">
+                    <Link
+                      href="/services"
+                      className={`inline-flex items-center gap-1.5 py-3 border-b-2 transition-colors whitespace-nowrap ${
+                        pathname === "/services"
+                          ? "border-[#047857] text-slate-950 font-bold"
+                          : "border-transparent text-slate-700 hover:text-slate-950"
+                      }`}
+                    >
+                      <Grid size={14} className="text-[#047857]" />
+                      <span>All Sell Services</span>
+                    </Link>
+                  </div>
+
+                  {/* Center: Sell Categories */}
+                  <div className="flex items-center gap-1 xl:gap-2 h-full">
+                    {sellCategoriesList.map((category) => {
+                      const catBrands = sellBrandsList.filter((b) => matchBrandToCategory(b, category));
+                      const hasBrands = (catBrands.length > 0 ? catBrands : sellBrandsList).length > 0;
+                      const dropdownKey = `sell-${category.slug}`;
+                      const isOpen = activeDropdown === dropdownKey;
+                      const href =
+                        category.slug === "any-device"
+                          ? "/sell-any-device"
+                          : `/services/${category.slug}`;
+
+                      return (
+                        <div
+                          key={category.id || category.slug}
+                          className="relative h-full flex items-center"
+                          onMouseEnter={() => setActiveDropdown(dropdownKey)}
+                          onMouseLeave={() => setActiveDropdown(null)}
+                        >
+                          <Link
+                            href={href}
+                            className={`px-2 py-3 border-b-2 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+                              isOpen || pathname.includes(`/services/${category.slug}`)
+                                ? "border-[#047857] text-slate-950 font-bold"
+                                : "border-transparent text-slate-700 hover:text-slate-950"
+                            }`}
+                          >
+                            {getCategoryIcon(category.slug || category.name, "text-slate-500")}
+                            <span>{category.name}</span>
+                          </Link>
+                          {hasBrands && (
+                            <button
+                              type="button"
+                              aria-label={`Toggle ${category.name} brands`}
+                              aria-expanded={isOpen}
+                              onClick={(e) =>
+                                setActiveDropdown((prev) =>
+                                  e.detail === 0 && prev === dropdownKey ? null : dropdownKey
+                                )
+                              }
+                              className="p-0.5 text-slate-400 hover:text-[#047857] cursor-pointer"
+                            >
+                              <ChevronDown
+                                size={12}
+                                className={`transition-transform ${isOpen ? "rotate-180 text-[#047857]" : ""}`}
+                              />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right: Instant UAE Cash Valuation */}
+                  <div className="hidden xl:flex items-center shrink-0">
+                    <Link
+                      href="/services"
+                      className="inline-flex items-center gap-1 text-[#047857] hover:text-[#065f46] text-[11px] font-bold whitespace-nowrap transition-colors"
+                    >
+                      <span>Instant UAE Cash Valuation</span>
+                      <ArrowRight size={12} />
+                    </Link>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. DESKTOP MEGA-DROPDOWN PANEL (Works in both Normal and Scrolled modes) */}
+      {activeCategoryDropdown && (
+        <div
+          className="hidden lg:block absolute top-full left-0 w-full z-50"
+          onMouseEnter={() =>
+            setActiveDropdown(
+              `${activeCategoryDropdown.mode}-${activeCategoryDropdown.cat.slug}`
+            )
+          }
+          onMouseLeave={() => setActiveDropdown(null)}
+        >
+          <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-1">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 grid grid-cols-12 gap-6">
+              {/* Left: Brand Cards Grid */}
+              <div className="col-span-8 space-y-3">
+                <div className="text-xs font-medium text-slate-500">
+                  {activeCategoryDropdown.mode === "buy"
+                    ? `Certified ${activeCategoryDropdown.cat.name} brands`
+                    : `Choose your ${activeCategoryDropdown.cat.name.toLowerCase()} brand`}
+                </div>
+                <div className="grid grid-cols-4 gap-2.5">
+                  {activeCategoryDropdown.displayBrands.map((brand) => {
+                    const href =
+                      activeCategoryDropdown.mode === "buy"
+                        ? `/buy-phones/brand/${brand.slug}?category=${activeCategoryDropdown.cat.slug}`
+                        : `/services/${activeCategoryDropdown.cat.slug}?brand=${brand.slug}`;
+
+                    return (
+                      <Link
+                        key={brand.id || brand._id || brand.name}
+                        href={href}
+                        onClick={() => setActiveDropdown(null)}
+                        className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-[#047857] hover:bg-emerald-50/40 transition-colors group"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {isImageLogo(brand.logo) && (
+                            <div className="relative w-4 h-4 shrink-0">
+                              <Image
+                                src={brand.logo || ""}
+                                alt={brand.name}
+                                fill
+                                className="object-contain"
+                              />
+                            </div>
+                          )}
+                          <span className="text-xs font-semibold text-slate-900 group-hover:text-[#047857] truncate">
+                            {brand.name}
+                          </span>
+                        </div>
+                        <ArrowRight
+                          size={12}
+                          className="text-slate-400 group-hover:text-[#047857] shrink-0"
+                        />
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="pt-2">
+              {/* Right: Dark Green Feature Card */}
+              <div className="col-span-4 bg-[#052e22] text-white rounded-xl p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="text-base font-bold">
+                    {activeCategoryDropdown.mode === "buy"
+                      ? `Shop certified ${activeCategoryDropdown.cat.name.toLowerCase()}`
+                      : `Sell your ${activeCategoryDropdown.cat.name.toLowerCase()}`}
+                  </div>
+                  <p className="text-xs text-emerald-100/80 leading-relaxed">
+                    {activeCategoryDropdown.mode === "buy"
+                      ? "Individually inspected units with 12M store warranty."
+                      : "Free doorstep pickup. Paid on the spot."}
+                  </p>
+                </div>
+
                 <Link
-                  href="/services"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 py-3 rounded-xl text-sm font-bold transition shadow-md"
+                  href={
+                    activeCategoryDropdown.mode === "buy"
+                      ? `/buy-phones?category=${activeCategoryDropdown.cat.slug}`
+                      : activeCategoryDropdown.cat.slug === "any-device"
+                      ? "/sell-any-device"
+                      : `/services/${activeCategoryDropdown.cat.slug}`
+                  }
+                  onClick={() => setActiveDropdown(null)}
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition-colors text-center"
                 >
-                  <Zap size={18} />
-                  Get Instant Quote Now
+                  {activeCategoryDropdown.mode === "buy"
+                    ? `View all ${activeCategoryDropdown.cat.name.toLowerCase()}`
+                    : `View all ${activeCategoryDropdown.cat.name.toLowerCase()}`}
                 </Link>
               </div>
-            </>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. MOBILE HORIZONTAL SWIPE CATEGORY STRIP */}
+      {!mobileMenuOpen && (
+        <div className="lg:hidden border-t border-slate-100 bg-white px-3 py-2">
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {(isBuyPhones ? buyCategoriesList : sellCategoriesList).map((category) => {
+              const href = isBuyPhones
+                ? `/buy-phones?category=${category.slug}`
+                : category.slug === "any-device"
+                ? "/sell-any-device"
+                : `/services/${category.slug}`;
+              const isActive = isBuyPhones
+                ? pathname.includes(category.slug)
+                : pathname.includes(`/services/${category.slug}`);
+              return (
+                <Link
+                  key={category.id || category.slug}
+                  href={href}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors shrink-0 ${
+                    isActive
+                      ? "bg-[#047857] text-white border-[#047857]"
+                      : "bg-white text-slate-800 border-slate-200 hover:border-[#047857]"
+                  }`}
+                >
+                  {getCategoryIcon(
+                    category.slug || category.name,
+                    isActive ? "text-white" : "text-[#047857]"
+                  )}
+                  <span>{category.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 7. MOBILE DRAWER NAVIGATION */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-5 space-y-5 shadow-2xl absolute top-full left-0 w-full z-50 max-h-[82vh] overflow-y-auto">
+          {/* Segmented Switch */}
+          <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-full border border-slate-200/70">
+            <Link
+              href="/"
+              className={`py-2 rounded-full text-xs font-bold text-center transition-all ${
+                isSellActive ? "bg-slate-950 text-white shadow-xs" : "text-slate-700"
+              }`}
+            >
+              Sell Device
+            </Link>
+            <Link
+              href="/buy-phones"
+              className={`py-2 rounded-full text-xs font-bold text-center transition-all ${
+                isBuyPhones ? "bg-slate-950 text-white shadow-xs" : "text-slate-700"
+              }`}
+            >
+              Buy Phones
+            </Link>
+          </div>
+
+          {/* Active Cart Pills if present */}
+          {(buyCartCount > 0 || cartCount > 0) && (
+            <div className="flex flex-wrap gap-2">
+              {buyCartCount > 0 && (
+                <Link
+                  href="/buy-phones/cart"
+                  className="flex-1 bg-slate-950 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <ShoppingBag size={14} className="text-emerald-400" />
+                  <span>Store Cart ({buyCartCount})</span>
+                </Link>
+              )}
+              {cartCount > 0 && (
+                <Link
+                  href="/cart"
+                  className="flex-1 bg-emerald-50 text-[#047857] border border-emerald-200 font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <ShoppingBag size={14} />
+                  <span>Sell List ({cartCount})</span>
+                </Link>
+              )}
+            </div>
           )}
 
+          {/* 2-Column Categories Grid */}
+          {isBuyPhones ? (
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Buy Certified Tech
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {buyCategoriesList.map((category) => (
+                  <Link
+                    key={category.id || category.slug}
+                    href={`/buy-phones?category=${category.slug}`}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-[#047857] text-xs font-semibold text-slate-800"
+                  >
+                    {getCategoryIcon(category.slug || category.name, "text-[#047857]")}
+                    <span className="truncate">{category.name}</span>
+                  </Link>
+                ))}
+                <Link
+                  href="/buy-phones"
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-[#047857] text-xs font-semibold text-slate-800"
+                >
+                  <Grid size={14} className="text-[#047857]" />
+                  <span className="truncate">All Certified Tech</span>
+                </Link>
+              </div>
+
+              {/* Existing Buy Phones Quick Filters */}
+              <div className="pt-1 space-y-1 border-t border-slate-100">
+                <Link
+                  href="/buy-phones?condition=Pristine"
+                  className="flex items-center justify-between py-2 text-xs font-semibold text-slate-700 hover:text-[#047857]"
+                >
+                  <span>Pristine (Like New) Handsets</span>
+                  <ArrowRight size={13} className="text-slate-400" />
+                </Link>
+                <Link
+                  href="/buy-phones?budget=under-1500"
+                  className="flex items-center justify-between py-2 text-xs font-semibold text-slate-700 hover:text-[#047857]"
+                >
+                  <span>Handsets Under AED 1,500</span>
+                  <ArrowRight size={13} className="text-slate-400" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Sell Devices
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {sellCategoriesList.map((category) => (
+                  <Link
+                    key={category.id || category.slug}
+                    href={
+                      category.slug === "any-device"
+                        ? "/sell-any-device"
+                        : `/services/${category.slug}`
+                    }
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-[#047857] text-xs font-semibold text-slate-800"
+                  >
+                    {getCategoryIcon(category.slug || category.name, "text-[#047857]")}
+                    <span className="truncate">{category.name}</span>
+                  </Link>
+                ))}
+                <Link
+                  href="/services"
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-[#047857] text-xs font-semibold text-slate-800"
+                >
+                  <Grid size={14} className="text-[#047857]" />
+                  <span className="truncate">All Services</span>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Blogs, About Us, Contact */}
+          <div className="divide-y divide-slate-100 border-t border-slate-100">
+            <Link
+              href="/blogs"
+              className="flex items-center justify-between py-3 text-sm font-semibold text-slate-900 hover:text-[#047857]"
+            >
+              <span>Blogs</span>
+              <ArrowRight size={14} className="text-slate-400" />
+            </Link>
+            <Link
+              href="/about"
+              className="flex items-center justify-between py-3 text-sm font-semibold text-slate-900 hover:text-[#047857]"
+            >
+              <span>About Us</span>
+              <ArrowRight size={14} className="text-slate-400" />
+            </Link>
+            <Link
+              href="/contact"
+              className="flex items-center justify-between py-3 text-sm font-semibold text-slate-900 hover:text-[#047857]"
+            >
+              <span>Contact</span>
+              <ArrowRight size={14} className="text-slate-400" />
+            </Link>
+          </div>
+
+          {/* Instant Quote CTA */}
+          <Link
+            href="/services"
+            className="w-full inline-flex items-center justify-center bg-[#047857] hover:bg-[#065f46] text-white py-3.5 rounded-xl text-sm font-bold transition-colors shadow-xs"
+          >
+            Instant Quote
+          </Link>
         </div>
       )}
     </header>

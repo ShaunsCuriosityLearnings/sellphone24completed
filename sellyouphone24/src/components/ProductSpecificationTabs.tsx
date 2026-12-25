@@ -193,54 +193,54 @@ export default function ProductSpecificationTabs({
   const tableSpecs = specs && specs.length > 0 ? specs : defaultSpecs;
 
   return (
-    <section className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-8 shadow-xs space-y-6">
-      {/* Navigation Tabs Bar matching Reference Image */}
-      <div className="flex border-b border-slate-200 overflow-x-auto gap-4 sm:gap-8 justify-start sm:justify-center no-scrollbar">
+    <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 space-y-6">
+      {/* Navigation Tabs Bar (Underline style) */}
+      <div className="flex border-b border-slate-200 overflow-x-auto gap-5 sm:gap-8 justify-start sm:justify-center no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab("specs")}
-          className={`pb-3.5 text-xs sm:text-sm font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`pb-3.5 text-xs sm:text-sm font-semibold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "specs"
-              ? "text-blue-600 font-extrabold"
-              : "text-slate-500 hover:text-slate-800"
+              ? "text-[#047857] font-bold"
+              : "text-slate-500 hover:text-[#0f172a]"
           }`}
         >
-          <Cpu size={16} />
-          <span>Specifications & Details</span>
+          <Cpu size={15} />
+          <span>Specifications &amp; Details</span>
           {activeTab === "specs" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#047857] rounded-full" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("description")}
-          className={`pb-3.5 text-xs sm:text-sm font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`pb-3.5 text-xs sm:text-sm font-semibold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "description"
-              ? "text-blue-600 font-extrabold"
-              : "text-slate-500 hover:text-slate-800"
+              ? "text-[#047857] font-bold"
+              : "text-slate-500 hover:text-[#0f172a]"
           }`}
         >
-          <FileText size={16} />
+          <FileText size={15} />
           <span>Description</span>
           {activeTab === "description" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#047857] rounded-full" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("process")}
-          className={`pb-3.5 text-xs sm:text-sm font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`pb-3.5 text-xs sm:text-sm font-semibold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "process"
-              ? "text-blue-600 font-extrabold"
-              : "text-slate-500 hover:text-slate-800"
+              ? "text-[#047857] font-bold"
+              : "text-slate-500 hover:text-[#0f172a]"
           }`}
         >
-          <ShieldCheck size={16} />
-          <span>Reviews & Guarantee</span>
+          <ShieldCheck size={15} />
+          <span>Reviews &amp; Guarantee</span>
           {activeTab === "process" && (
-            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+            <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#047857] rounded-full" />
           )}
         </button>
 
@@ -248,93 +248,103 @@ export default function ProductSpecificationTabs({
           <button
             type="button"
             onClick={() => setActiveTab("faqs")}
-            className={`pb-3.5 text-xs sm:text-sm font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`pb-3.5 text-xs sm:text-sm font-semibold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
               activeTab === "faqs"
-                ? "text-blue-600 font-extrabold"
-                : "text-slate-500 hover:text-slate-800"
+                ? "text-[#047857] font-bold"
+                : "text-slate-500 hover:text-[#0f172a]"
             }`}
           >
-            <HelpCircle size={16} />
+            <HelpCircle size={15} />
             <span>Product FAQs</span>
             {activeTab === "faqs" && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#047857] rounded-full" />
             )}
           </button>
         )}
       </div>
 
-      {/* TAB CONTENT 1: SPECIFICATIONS TABLE (MATCHES REFERENCE DESIGN) */}
-      {activeTab === "specs" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-            <div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
-                Official Technical Specifications &amp; Buyback Criteria
-              </h3>
-              <p className="text-xs text-slate-500">
-                Transparent verification points assessed by our licensed Dubai technician during collection.
-              </p>
-            </div>
-            <span className="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
-              Verified Against UAE Market Standard
-            </span>
-          </div>
-
-          {/* Structured Table matching reference image design */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-xs">
-            <table className="w-full text-left text-xs border-collapse min-w-[620px]">
-              <thead>
-                <tr className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black text-[11px] sm:text-xs uppercase tracking-wider">
-                  <th className="py-3.5 px-4 w-1/4">Specification</th>
-                  <th className="py-3.5 px-4 w-1/4">Details</th>
-                  <th className="py-3.5 px-4 w-1/4">More Info</th>
-                  <th className="py-3.5 px-4 w-1/4">Remarks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {tableSpecs.map((row, idx) => {
-                  const RowIcon = row.icon || Cpu;
-                  const isEven = idx % 2 === 0;
-                  return (
-                    <tr
-                      key={idx}
-                      className={`hover:bg-slate-50/80 transition-colors ${
-                        isEven ? "bg-white" : "bg-slate-50/40"
-                      }`}
-                    >
-                      <td className="py-3 px-4 font-bold text-slate-800 flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                          <RowIcon size={13} />
-                        </div>
-                        <span>{row.specification}</span>
-                      </td>
-                      <td className="py-3 px-4 text-slate-700 font-semibold">
-                        {row.details}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500">
-                        {row.moreInfo}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 font-medium">
-                        <span className="inline-flex items-center gap-1">
-                          <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                          <span>{row.remarks}</span>
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {/* TAB CONTENT 1: SPECIFICATIONS (Always in DOM for SEO) */}
+      <div className={activeTab === "specs" ? "space-y-4" : "hidden"}>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#0f172a]">
+              Official Technical Specifications &amp; Buyback Criteria
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Transparent verification points assessed by our licensed Dubai technician during collection.{" "}
+              <span className="font-semibold text-[#047857]">Verified Against UAE Market Standard</span>
+            </p>
           </div>
         </div>
-      )}
 
-      {/* TAB CONTENT 2: DESCRIPTION */}
-      {activeTab === "description" && (
-        <div className="space-y-4 max-w-4xl text-xs sm:text-sm text-slate-600 leading-relaxed">
-          <h3 className="text-base sm:text-lg font-black text-slate-900">
-            About Selling Your {brand} {modelName} in Dubai &amp; UAE
-          </h3>
+        {/* Desktop Table with Dark Green Header */}
+        <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-[#064e3b] text-white font-semibold text-xs">
+                <th className="py-3 px-4 w-1/4">Specification</th>
+                <th className="py-3 px-4 w-1/4">Details</th>
+                <th className="py-3 px-4 w-1/4">More Info</th>
+                <th className="py-3 px-4 w-1/4">Remarks</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {tableSpecs.map((row, idx) => {
+                const RowIcon = row.icon || Cpu;
+                return (
+                  <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-[#0f172a]">
+                      <div className="flex items-center gap-2">
+                        <RowIcon size={14} className="text-[#047857] shrink-0" />
+                        <span>{row.specification}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700 font-medium">
+                      {row.details}
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">
+                      {row.moreInfo}
+                    </td>
+                    <td className="py-3 px-4 text-[#047857] font-medium">
+                      {row.remarks}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Stacked List */}
+        <div className="md:hidden divide-y divide-slate-200 border-y border-slate-200">
+          {tableSpecs.map((row, idx) => {
+            const RowIcon = row.icon || Cpu;
+            return (
+              <div key={idx} className="py-3.5 space-y-1">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                  <RowIcon size={14} className="text-[#047857] shrink-0" />
+                  <span>{row.specification}</span>
+                </div>
+                <div className="text-xs font-bold text-[#0f172a] pl-5">
+                  {row.details}
+                </div>
+                <div className="text-[11px] text-slate-500 pl-5">
+                  {row.moreInfo}
+                </div>
+                <div className="text-[11px] font-medium text-[#047857] pl-5">
+                  {row.remarks}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* TAB CONTENT 2: DESCRIPTION (Always in DOM for SEO) */}
+      <div className={activeTab === "description" ? "space-y-4 max-w-4xl text-xs sm:text-sm text-slate-600 leading-relaxed" : "hidden"}>
+        <h2 className="text-base sm:text-lg font-bold text-[#0f172a]">
+          About Selling Your {brand} {modelName} in Dubai &amp; UAE
+        </h2>
           <div className="space-y-3 leading-relaxed text-slate-600">
             {description
               ? description
@@ -382,18 +392,16 @@ export default function ProductSpecificationTabs({
                 All devices receive certified DoD 5220.22-M data sanitization, ensuring zero photos, messages, or files remain.
               </p>
             </div>
-          </div>
         </div>
-      )}
+      </div>
 
-      {/* TAB CONTENT 3: PROCESS & REVIEWS */}
-      {activeTab === "process" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-            <div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
-                Verified Seller Reviews &amp; Trust Ratings
-              </h3>
+      {/* TAB CONTENT 3: PROCESS & REVIEWS (Always in DOM for SEO) */}
+      <div className={activeTab === "process" ? "space-y-6" : "hidden"}>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#0f172a]">
+              Verified Seller Reviews &amp; Trust Ratings
+            </h2>
               <p className="text-xs text-slate-500">
                 Over 12,000 satisfied tech owners have traded in their devices across the UAE with a 4.9/5 satisfaction rate.
               </p>
@@ -449,17 +457,16 @@ export default function ProductSpecificationTabs({
                 </div>
               </div>
             ))}
-          </div>
         </div>
-      )}
+      </div>
 
-      {/* TAB CONTENT 4: FAQS */}
-      {activeTab === "faqs" && faqs.length > 0 && (
-        <div className="space-y-3">
+      {/* TAB CONTENT 4: FAQS (Always in DOM for SEO) */}
+      {faqs.length > 0 && (
+        <div className={activeTab === "faqs" ? "space-y-3" : "hidden"}>
           <div className="mb-2">
-            <h3 className="text-base sm:text-lg font-black text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-[#0f172a]">
               Frequently Asked Questions for {brand} {modelName}
-            </h3>
+            </h2>
             <p className="text-xs text-slate-500">
               Common questions answered regarding doorstep inspection, payouts, and data security.
             </p>
@@ -475,23 +482,21 @@ export default function ProductSpecificationTabs({
                 <button
                   type="button"
                   onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full flex items-center justify-between p-3.5 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] flex items-center justify-between p-3.5 text-left hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <span className="font-bold text-slate-900 text-xs sm:text-sm pr-3">
+                  <span className="font-semibold text-[#0f172a] text-xs sm:text-sm pr-3">
                     {faq.question}
                   </span>
                   <ChevronDown
                     size={16}
                     className={`text-slate-500 transition-transform ${
-                      isOpen ? "rotate-180 text-blue-600" : ""
+                      isOpen ? "rotate-180 text-[#047857]" : ""
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="px-3.5 pb-3.5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5 bg-slate-50/50">
-                    <p>{faq.answer}</p>
-                  </div>
-                )}
+                <div className={isOpen ? "px-3.5 pb-3.5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5 bg-slate-50/50" : "hidden"}>
+                  <p>{faq.answer}</p>
+                </div>
               </div>
             );
           })}

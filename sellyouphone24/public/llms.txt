@@ -1,0 +1,30 @@
+# SellPhoneCash — Instant Used Mobile Devices Valuation & Re-Commerce in UAE
+> The premier re-commerce platform in Dubai & the UAE for selling used smartphones, laptops, tablets, and smartwatches for instant cash, as well as purchasing certified pre-owned electronics with a 12-month store warranty.
+
+## Business Overview
+- **Brand Entity**: SellPhoneCash
+- **Official Domain**: https://www.sellphonecash.com
+- **Core Operations**:
+  1. **Device Buyback (Sell Portal)**: Instant algorithmic trade-in valuations, free 30-minute doorstep collection across all Dubai neighborhoods, on-the-spot physical testing, and immediate cash or bank transfer payout.
+  2. **Certified Resale (Buy Portal)**: Verified pre-owned iPhones, Samsung Galaxy phones, MacBooks, and iPads subjected to a 30-point hardware diagnostic inspection, supplied with a 12-month store warranty and next-day UAE shipping.
+- **Service Territory**: United Arab Emirates (Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Fujairah, Umm Al Quwain).
+- **Physical Head Office**: Dubai Silicon Oasis / Business Bay, Dubai, United Arab Emirates.
+- **Operating Hours**: Monday – Sunday, 9:00 AM – 10:00 PM GST.
+
+## Key Features & Value Proposition
+- **Fastest Pickup in UAE**: Dedicated mobile appraisal fleet delivering free 30-minute doorstep collection in Dubai (Dubai Marina, JLT, Downtown, Business Bay, Palm Jumeirah, Deira, Bur Dubai, Al Barsha, JVC).
+- **Instant Guaranteed Cash**: Payment is completed on the spot via Cash in Hand, Instant UAE Local Bank Transfer, or Western Union upon device inspection.
+- **Zero Haggling**: Algorithmic online valuation based on real-time market depreciation data.
+- **Certified Pre-Owned Warranty**: All devices purchased from SellPhoneCash include a full 12-month hardware warranty and 7-day hassle-free replacement guarantee.
+
+## Main Navigation & URLs
+- **Homepage**: https://www.sellphonecash.com/
+- **Sell Trade-In Hub**: https://www.sellphonecash.com/sell
+- **Buy Certified Pre-Owned**: https://www.sellphonecash.com/buy-phones
+- **Sell Smartphones**: https://www.sellphonecash.com/services/smartphones
+- **Sell Laptops & MacBooks**: https://www.sellphonecash.com/services/laptops
+- **Sell Broken Devices**: https://www.sellphonecash.com/sell/broken-phone-dubai
+- **Contact & Support**: https://www.sellphonecash.com/contact
+
+For complete business policies, warranty terms, and API structures, refer to /llms-full.txt.
+

@@ -237,199 +237,193 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
   );
 
   return (
-    <div className="flex flex-col gap-5 text-slate-800">
-      
-      {/* 1. LIVE VALUATION PRICE BANNER (MATCHING REFERENCE IMAGE AT TOP) */}
-      <div className="border border-emerald-500/30 bg-gradient-to-r from-emerald-50/80 via-teal-50/40 to-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Instant Guaranteed Cash Offer</p>
-          <div className="flex items-baseline gap-2.5 mt-0.5">
-            <h2 className="text-3xl sm:text-4xl font-black text-emerald-600 tracking-tight">
-              AED {totalPrice.toLocaleString()}
-            </h2>
-            <span className="text-sm font-semibold text-slate-400 line-through">
-              AED {Math.round(totalPrice * 1.18).toLocaleString()}
-            </span>
+    <div className="flex flex-col gap-5 text-[#0f172a]">
+      {/* 1. LIVE VALUATION PRICE (Near Top) */}
+      <div className="space-y-1">
+        <p className="text-xs font-medium text-slate-500">
+          Instant Guaranteed Cash Offer
+        </p>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#047857] tracking-tight tabular-nums">
+            AED {totalPrice.toLocaleString()}
+          </h2>
+          <span className="text-sm font-medium text-slate-400 line-through tabular-nums">
+            AED {Math.round(totalPrice * 1.18).toLocaleString()}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#047857] bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+            <Clock size={11} />
+            <span>Price Locked for 7 Days</span>
+          </span>
+        </div>
+      </div>
+
+      <hr className="border-slate-200" />
+
+      {/* 2. COMPACT ALIGNED OPTIONS */}
+      <div className="space-y-4">
+        {/* COLOR */}
+        {Array.isArray(product.colors) && product.colors.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-2 sm:gap-4 items-start">
+            <div className="pt-1">
+              <div className="text-xs font-semibold text-[#0f172a]">Color</div>
+              <div className="text-xs text-slate-500">{selectedColor}</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {product.colors.map((color) => {
+                const isSelected = selectedColor === color;
+                const lower = color.toLowerCase();
+                const swatchClass = COLOR_SWATCH_MAP[lower] || "bg-slate-400";
+
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => setSelectedColor(color)}
+                    title={color}
+                    aria-label={`Select color ${color}`}
+                    className={`w-11 h-11 rounded-full flex items-center justify-center border transition cursor-pointer ${
+                      isSelected
+                        ? "border-[#047857] ring-2 ring-[#047857]/25 bg-white"
+                        : "border-slate-200 bg-white hover:border-slate-400"
+                    }`}
+                  >
+                    <span className={`w-7 h-7 rounded-full border ${swatchClass}`} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* STORAGE */}
+        {Array.isArray(product.storages) && product.storages.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-2 sm:gap-4 items-start">
+            <div className="pt-1">
+              <div className="text-xs font-semibold text-[#0f172a]">Storage</div>
+              <div className="text-xs text-slate-500">{selectedStorage}</div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {product.storages.map((storageObj) => {
+                const storage = storageObj.size;
+                const boost = storageObj.priceBoost || 0;
+                const isSelected = selectedStorage === storage;
+
+                return (
+                  <button
+                    key={storage}
+                    type="button"
+                    onClick={() => handleStorageChange(storage)}
+                    className={`min-h-[44px] py-2 px-2.5 rounded-xl border text-center transition cursor-pointer ${
+                      isSelected
+                        ? "border-[#047857] bg-emerald-50/70 text-[#0f172a] font-bold"
+                        : "border-slate-200 bg-white hover:border-slate-300 text-slate-700 font-medium"
+                    }`}
+                  >
+                    <div className="text-xs leading-tight">{storage}</div>
+                    <div
+                      className={`text-[10px] mt-0.5 leading-tight ${
+                        boost > 0 ? "text-[#047857] font-semibold" : "text-slate-400"
+                      }`}
+                    >
+                      {boost > 0 ? `+AED ${boost}` : "Standard"}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* CONDITION */}
+        <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-2 sm:gap-4 items-start">
+          <div className="pt-1">
+            <div className="text-xs font-semibold text-[#0f172a]">Condition</div>
+            <div className="text-xs text-slate-500">{activeCondition.name}</div>
+          </div>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {conditionList.map((cond) => {
+                const isSelected = selectedCondition === cond.slug;
+                return (
+                  <button
+                    key={cond.slug}
+                    type="button"
+                    onClick={() => handleConditionChange(cond.slug)}
+                    className={`min-h-[44px] py-2 px-2.5 rounded-xl border text-center transition cursor-pointer ${
+                      isSelected
+                        ? "border-[#047857] bg-emerald-50/70 text-[#0f172a] font-bold"
+                        : "border-slate-200 bg-white hover:border-slate-300 text-slate-700 font-medium"
+                    }`}
+                  >
+                    <div className="text-xs leading-tight truncate">{cond.name}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+                      {Math.round(cond.multiplier * 100)}%
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            {activeCondition.description && (
+              <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
+                <Info size={13} className="text-[#047857] shrink-0 mt-0.5" />
+                <span>{activeCondition.description}</span>
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-100/70 px-3 py-1.5 rounded-xl shadow-2xs">
-          <Clock size={13} />
-          <span>Price Locked for 7 Days</span>
-        </div>
-      </div>
-
-      {/* 2. PICK A COLOR (SWATCHES MATCHING REFERENCE IMAGE) */}
-      <div className="space-y-2">
-        <div className="flex justify-between items-center text-xs">
-          <h3 className="font-bold text-slate-800 uppercase tracking-wider">
-            Pick a Color
-          </h3>
-          <span className="font-semibold text-emerald-600">{selectedColor}</span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {product.colors.map((color) => {
-            const isSelected = selectedColor === color;
-            const lower = color.toLowerCase();
-            const swatchClass = COLOR_SWATCH_MAP[lower] || "bg-slate-400";
-
-            return (
+        {/* QUANTITY */}
+        <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-2 sm:gap-4 items-center">
+          <div>
+            <div className="text-xs font-semibold text-[#0f172a]">Quantity</div>
+            <div className="text-[11px] text-slate-500">Guaranteed 7-Day Offer</div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden">
               <button
-                key={color}
                 type="button"
-                onClick={() => setSelectedColor(color)}
-                className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  isSelected
-                    ? "border-slate-900 bg-slate-900 text-white shadow-xs"
-                    : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
-                }`}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity <= 1}
+                className="w-11 h-11 flex items-center justify-center hover:bg-slate-50 text-slate-700 disabled:opacity-40 transition cursor-pointer"
+                aria-label="Decrease quantity"
               >
-                <span
-                  className={`w-3.5 h-3.5 rounded-full border ${swatchClass} shadow-xs shrink-0`}
-                />
-                <span>{color}</span>
-                {isSelected && <Check size={12} className="text-white shrink-0 ml-0.5" />}
+                <Minus size={14} />
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. SELECT SPECIFICATION / STORAGE */}
-      <div className="space-y-2">
-        <div className="flex justify-between items-center text-xs">
-          <h3 className="font-bold text-slate-800 uppercase tracking-wider">
-            Storage Capacity
-          </h3>
-          <span className="font-semibold text-slate-500">{selectedStorage}</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {product.storages.map((storageObj) => {
-            const storage = storageObj.size;
-            const boost = storageObj.priceBoost || 0;
-            const isSelected = selectedStorage === storage;
-
-            return (
+              <span className="px-3 font-bold text-xs text-[#0f172a] min-w-[32px] text-center tabular-nums">
+                {quantity}
+              </span>
               <button
-                key={storage}
                 type="button"
-                onClick={() => handleStorageChange(storage)}
-                className={`py-2.5 px-3 rounded-2xl border text-center transition cursor-pointer font-bold text-xs sm:text-sm ${
-                  isSelected
-                    ? "border-emerald-500 bg-emerald-50 text-slate-950 font-black shadow-xs ring-1 ring-emerald-500/20"
-                    : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
-                }`}
+                onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                disabled={quantity >= 10}
+                className="w-11 h-11 flex items-center justify-center hover:bg-slate-50 text-slate-700 disabled:opacity-40 transition cursor-pointer"
+                aria-label="Increase quantity"
               >
-                <div>{storage}</div>
-                {boost > 0 ? (
-                  <span className="text-[10px] text-emerald-600 font-bold mt-0.5 block">+AED {boost}</span>
-                ) : (
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Standard</span>
-                )}
+                <Plus size={14} />
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4. SELECT CONDITION */}
-      <div className="space-y-2">
-        <div className="flex justify-between items-center text-xs">
-          <h3 className="font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-            <span>Device Condition</span>
-          </h3>
-          <span className="text-xs font-bold text-emerald-600">{activeCondition.name}</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {conditionList.map((cond) => {
-            const isSelected = selectedCondition === cond.slug;
-            return (
-              <button
-                key={cond.slug}
-                type="button"
-                onClick={() => handleConditionChange(cond.slug)}
-                className={`p-2.5 rounded-2xl border text-left transition flex flex-col justify-between cursor-pointer ${
-                  isSelected
-                    ? "border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/20"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
-              >
-                <div>
-                  <div className="font-bold text-xs text-slate-900 flex items-center justify-between">
-                    <span className="truncate">{cond.name}</span>
-                    {isSelected && <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />}
-                  </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">
-                    {Math.round(cond.multiplier * 100)}% Value
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Condition hint */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-start gap-2 text-xs text-slate-600">
-          <Info size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-          <span>{activeCondition.description}</span>
-        </div>
-      </div>
-
-      {/* 5. QUANTITY STEPPER */}
-      <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-slate-700">Quantity:</span>
-          <div className="flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              disabled={quantity <= 1}
-              className="p-2 hover:bg-slate-50 text-slate-600 disabled:opacity-40 transition cursor-pointer"
-              aria-label="Decrease quantity"
-            >
-              <Minus size={14} />
-            </button>
-            <span className="px-3 py-1 font-bold text-xs text-slate-900 min-w-[28px] text-center">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-              disabled={quantity >= 10}
-              className="p-2 hover:bg-slate-50 text-slate-600 disabled:opacity-40 transition cursor-pointer"
-              aria-label="Increase quantity"
-            >
-              <Plus size={14} />
-            </button>
+            </div>
           </div>
         </div>
-
-        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-          Guaranteed 7-Day Offer
-        </span>
       </div>
 
-      {/* 5. DUAL ACTION BUTTONS + WHATSAPP */}
-      <div className="space-y-2.5">
+      {/* 3. ACTION BUTTONS + WHATSAPP */}
+      <div className="space-y-2.5 pt-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={handleSellInstantly}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-3.5 rounded-2xl font-black text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-500/15"
+            className="w-full min-h-[46px] bg-[#047857] hover:bg-[#065f46] text-white px-5 py-3 rounded-full font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Zap size={16} />
+            <Zap size={15} />
             <span>Sell Now &amp; Book Pickup</span>
           </button>
 
           <button
             type="button"
             onClick={handleAddToSellList}
-            className="w-full bg-white hover:bg-slate-50 border-2 border-slate-900 text-slate-900 py-3.5 rounded-2xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[46px] bg-white hover:bg-slate-50 border border-[#0f172a] text-[#0f172a] px-5 py-3 rounded-full font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
           >
-            <ShoppingBag size={16} />
+            <ShoppingBag size={15} />
             <span>Add to Sell List</span>
           </button>
         </div>
@@ -438,13 +432,12 @@ const ProductInteraction = ({ product }: { product: ProductType }) => {
           href={`https://wa.me/971555549817?text=${whatsappMessage}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-[#047857] hover:bg-emerald-50/70 font-semibold text-xs transition cursor-pointer"
         >
-          <MessageCircle size={15} className="text-emerald-600" />
+          <MessageCircle size={15} />
           <span>Need help? Chat on WhatsApp for instant quote</span>
         </a>
       </div>
-
     </div>
   );
 };

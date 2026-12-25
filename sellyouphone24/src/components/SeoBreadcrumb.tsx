@@ -8,9 +8,10 @@ export interface BreadcrumbItem {
 
 interface SeoBreadcrumbProps {
   items: BreadcrumbItem[];
+  variant?: "default" | "location" | "hub";
 }
 
-export default function SeoBreadcrumb({ items }: SeoBreadcrumbProps) {
+export default function SeoBreadcrumb({ items, variant = "default" }: SeoBreadcrumbProps) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.sellphonecash.com";
 
   // Build JSON-LD BreadcrumbList

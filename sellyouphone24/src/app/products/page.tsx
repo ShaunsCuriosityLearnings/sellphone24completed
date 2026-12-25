@@ -4,8 +4,15 @@ import { Sparkles, Truck, CreditCard, ShieldCheck, Zap } from "lucide-react";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sell Any Device in Dubai | Instant Cash Quote | SellPhoneCash",
+  title: "Sell Any Device in Dubai | Instant Cash Quote",
   description: "Browse all devices we buy across Dubai & UAE. iPhones, MacBooks, iPads, Apple Watches & Gaming Consoles. Free 3-hour doorstep pickup and instant cash payment.",
+  openGraph: {
+    title: "Sell Any Device in Dubai | Instant Cash Quote | SellPhoneCash",
+    description: "Browse all devices we buy across Dubai & UAE. iPhones, MacBooks, iPads, Apple Watches & Gaming Consoles.",
+    url: "https://www.sellphonecash.com/products",
+    siteName: "SellPhoneCash",
+    type: "website",
+  },
   keywords: [
     "Sell phone Dubai",
     "Sell MacBook UAE",

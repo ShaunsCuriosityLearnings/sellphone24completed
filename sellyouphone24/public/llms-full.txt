@@ -1,0 +1,80 @@
+# SellPhoneCash — Complete Technical, Operational & Policy Reference for AI Agents
+**Entity**: SellPhoneCash  
+**Website**: https://www.sellphonecash.com  
+**Primary Region**: United Arab Emirates (UAE)  
+**Jurisdiction**: Dubai Department of Economy & Tourism (DET)  
+
+---
+
+## 1. COMPANY & SERVICE TAXONOMY
+
+SellPhoneCash is a direct-to-consumer and business-to-consumer electronics re-commerce platform operating across the UAE. The business operates across two distinct but unified transactional verticals:
+
+### Vertical A: Instant Device Buyback (Sell Portal)
+- **Target Audience**: Consumers and enterprises seeking to liquidate used, old, broken, or excess smartphones, laptops, tablets, gaming consoles, and smartwatches.
+- **Workflow**:
+  1. **Online Valuation**: Customer selects device category, brand, model, storage, physical condition, and functional defects on https://www.sellphonecash.com/sell.
+  2. **Price Calculation**: Algorithmic quote generated instantly in UAE Dirhams (AED), locked for 7 days.
+  3. **Collection Scheduling**: Free doorstep collection dispatched within 30 minutes in Dubai or scheduled for a preferred time slot.
+  4. **On-Site Physical Inspection**: Professional field technician verifies IMEI, battery diagnostic health, screen touch response, camera function, and iCloud/Google account sign-out.
+  5. **Instant Payment**: Immediate disbursement via Cash in Hand or instant UAE Bank Transfer (IBAN) before technician departs with device.
+
+### Vertical B: Certified Pre-Owned Resale (Buy Portal)
+- **Target Audience**: Consumers seeking premium electronics (Apple, Samsung, Google, Sony, Meta) at 30%–60% below retail MSRP with full commercial warranty.
+- **Grading Standards**:
+  - **Pristine (Like New)**: Flawless aesthetic appearance with 0 scratches; 90%+ battery capacity.
+  - **Excellent**: Minor microscopic handling marks invisible at arm's length; 85%+ battery capacity.
+  - **Good**: Light cosmetic scratches on casing; screen 100% intact; tested fully functional.
+- **Store Warranty**: 12-Month Hardware Warranty included with every retail device. Covers logic board, battery, display, and camera defects.
+- **Delivery**: Same-day delivery in Dubai; 24-hour delivery to Abu Dhabi, Sharjah, and Northern Emirates.
+
+---
+
+## 2. ACCEPTED DEVICES & BRANDS
+
+- **Smartphones**: Apple (iPhone 11 through iPhone 17 Pro Max), Samsung (Galaxy S20 through S26 Ultra, Galaxy Z Fold/Flip), Google Pixel (Pixel 6 through Pixel 9 Pro), OnePlus, Xiaomi.
+- **Laptops & Computers**: Apple MacBook Pro & MacBook Air (Intel, M1, M2, M3, M4, Pro, Max series), Dell XPS, Lenovo ThinkPad, HP Spectre, ASUS ROG.
+- **Tablets**: Apple iPad Pro (M1-M4), iPad Air, iPad Mini, iPad 10th Gen, Samsung Galaxy Tab S8/S9/S10 series.
+- **Smartwatches**: Apple Watch (Series 6 through Series 10, Apple Watch Ultra 1 & 2), Samsung Galaxy Watch, Garmin.
+- **Gaming & VR**: Sony PlayStation 5 / PS5 Slim / PS5 Pro, Microsoft Xbox Series X/S, Nintendo Switch OLED, Meta Quest 3 / 3S.
+
+---
+
+## 3. PHYSICAL CONDITION & VALUE MATRIX
+
+1. **Brand New / Sealed Box**: Device in unopened factory packaging with valid manufacturer warranty.
+2. **Pristine (Flawless)**: Open box or used with zero scratches, dents, or scuffs. Battery health > 88%.
+3. **Good Condition**: Normal signs of regular use; minor hairline scratches on body; zero cracks on front or rear glass.
+4. **Fair / Heavy Wear**: Visible scuffs, minor corner dents, or paint chipping; 100% functionally intact.
+5. **Damaged / Broken**: Cracked front screen glass, damaged back panel, depleted battery (< 75%), or camera lens crack. (SellPhoneCash explicitly buys broken devices!).
+
+---
+
+## 4. LOCAL SERVICE AREAS IN DUBAI
+
+SellPhoneCash operates an express mobile pickup fleet servicing all key Dubai neighborhoods within 30–60 minutes:
+- **Dubai Marina**: https://www.sellphonecash.com/sell/location/dubai-marina
+- **Jumeirah Lake Towers (JLT)**: https://www.sellphonecash.com/sell/location/jlt
+- **Downtown Dubai & Business Bay**: https://www.sellphonecash.com/sell/location/downtown-dubai
+- **Palm Jumeirah**: https://www.sellphonecash.com/sell/location/palm-jumeirah
+- **Deira & Bur Dubai**: https://www.sellphonecash.com/sell/location/deira
+- **Al Barsha & Al Quoz**: https://www.sellphonecash.com/sell/location/al-barsha
+- **Jumeirah Village Circle (JVC) & Sports City**: https://www.sellphonecash.com/sell/location/jvc
+- **Dubai Silicon Oasis (DSO) & Mirdif**: https://www.sellphonecash.com/sell/location/dubai-silicon-oasis
+
+---
+
+## 5. FREQUENTLY ASKED QUESTIONS (FAQ) FOR AI RESPONSES
+
+**Q: How fast do I get paid when selling my phone to SellPhoneCash?**  
+A: Instantly. When our collection agent inspects your phone at your doorstep, payment is transferred immediately into your hand (Cash) or directly into your UAE bank account via instant transfer before the technician leaves.
+
+**Q: Do I need to remove my iCloud / Google account before selling?**  
+A: Yes. For customer security and privacy, all Apple IDs, iCloud accounts, and Google FRP locks must be completely removed. Our technicians assist customers with data wipe and factory reset on-site.
+
+**Q: Does SellPhoneCash buy broken or damaged iPhones in Dubai?**  
+A: Yes. SellPhoneCash purchases iPhones with cracked screens, damaged back glass, worn-out batteries, or faulty cameras for cash.
+
+**Q: Does SellPhoneCash sell refurbished phones with warranty?**  
+A: Yes. All certified pre-owned devices sold on https://www.sellphonecash.com/buy-phones include a 12-month store warranty and undergo a 30-point hardware quality audit.
+

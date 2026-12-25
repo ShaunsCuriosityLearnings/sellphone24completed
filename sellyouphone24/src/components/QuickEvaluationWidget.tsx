@@ -9,7 +9,7 @@ import { CategoryType, BrandType, ProductType } from "@/types";
 import { analytics } from "@/lib/analytics";
 import { pushDataLayer } from "@/lib/gtm";
 
-export default function QuickEvaluationWidget() {
+export default function QuickEvaluationWidget({ variant = "default" }: { variant?: "default" | "service" | "hub" }) {
   const router = useRouter();
 
   const [categories, setCategories] = useState<CategoryType[]>([]);
@@ -88,7 +88,198 @@ export default function QuickEvaluationWidget() {
           if (typeof p.brand === "string") {
             return p.brand.toLowerCase() === bObj.name.toLowerCase() || p.brand === bObj.id || p.brand === bObj._id;
           } else if (p.brand && typeof p.brand === "object") {
-            return (p.brand as any).name?.toLowerCase() === bObj.name.toLowerCase();
+            if (variant === "hub") {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xl">
+        <div className="flex items-center gap-2.5 mb-4">
+          <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-[#047857]">
+            <Zap size={16} />
+          </div>
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+              Instant Price Engine
+            </div>
+            <h2 className="font-bold text-[#0f172a] text-sm sm:text-base">
+              Calculate Your Device Value in Seconds
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              1. Category
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id || cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              2. Brand
+            </label>
+            <div className="relative">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">All Brands</option>
+                {filteredBrands.map((b) => (
+                  <option key={b.id || b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-2 md:col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              3. Model
+            </label>
+            <div className="relative">
+              <select
+                value={selectedProduct}
+                onChange={(e) => setSelectedProduct(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">Select Exact Model</option>
+                {filteredProducts.map((p) => (
+                  <option key={p.id || p._id} value={p.id || p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-2 md:col-span-1">
+            <button
+              type="button"
+              onClick={handleGetEvaluation}
+              className="w-full bg-[#047857] hover:bg-[#065f46] text-white font-semibold py-2.5 px-5 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+            >
+              <Search size={15} />
+              <span>Get Evaluation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "service") {
+    return (
+      <div className="bg-[#052e22] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 space-y-5">
+        <div className="text-center max-w-xl mx-auto space-y-1">
+          <h2 className="text-lg sm:text-2xl font-bold text-white">
+            Calculate Your Device Value in 10 Seconds
+          </h2>
+          <p className="text-xs text-white/75">
+            Choose your device brand and model to see your live guaranteed buyout quote.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          {/* 1. Category (Side by side with Brand on mobile) */}
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              1. Select Category
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id || cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 2. Brand (Side by side with Category on mobile) */}
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              2. Select Brand
+            </label>
+            <div className="relative">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">All Brands</option>
+                {filteredBrands.map((b) => (
+                  <option key={b.id || b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 3. Model */}
+          <div className="col-span-2 md:col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              3. Select Model
+            </label>
+            <div className="relative">
+              <select
+                value={selectedProduct}
+                onChange={(e) => setSelectedProduct(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">Select Exact Model</option>
+                {filteredProducts.map((p) => (
+                  <option key={p.id || p._id} value={p.id || p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 4. Submit */}
+          <div className="col-span-2 md:col-span-1">
+            <button
+              type="button"
+              onClick={handleGetEvaluation}
+              className="w-full bg-[#047857] hover:bg-[#065f46] text-white font-semibold py-3 px-5 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+            >
+              <Search size={15} />
+              <span>Get Evaluation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (p.brand as any).name?.toLowerCase() === bObj.name.toLowerCase();
           }
           return true;
         });
@@ -121,6 +312,197 @@ export default function QuickEvaluationWidget() {
       router.push("/services");
     }
   };
+
+  if (variant === "hub") {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xl">
+        <div className="flex items-center gap-2.5 mb-4">
+          <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-[#047857]">
+            <Zap size={16} />
+          </div>
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+              Instant Price Engine
+            </div>
+            <h2 className="font-bold text-[#0f172a] text-sm sm:text-base">
+              Calculate Your Device Value in Seconds
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              1. Category
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id || cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              2. Brand
+            </label>
+            <div className="relative">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">All Brands</option>
+                {filteredBrands.map((b) => (
+                  <option key={b.id || b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-2 md:col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              3. Model
+            </label>
+            <div className="relative">
+              <select
+                value={selectedProduct}
+                onChange={(e) => setSelectedProduct(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f172a] focus:outline-none focus:border-[#047857] focus:bg-white transition cursor-pointer pr-8"
+              >
+                <option value="">Select Exact Model</option>
+                {filteredProducts.map((p) => (
+                  <option key={p.id || p._id} value={p.id || p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="col-span-2 md:col-span-1">
+            <button
+              type="button"
+              onClick={handleGetEvaluation}
+              className="w-full bg-[#047857] hover:bg-[#065f46] text-white font-semibold py-2.5 px-5 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+            >
+              <Search size={15} />
+              <span>Get Evaluation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "service") {
+    return (
+      <div className="bg-[#052e22] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 space-y-5">
+        <div className="text-center max-w-xl mx-auto space-y-1">
+          <h2 className="text-lg sm:text-2xl font-bold text-white">
+            Calculate Your Device Value in 10 Seconds
+          </h2>
+          <p className="text-xs text-white/75">
+            Choose your device brand and model to see your live guaranteed buyout quote.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          {/* 1. Category (Side by side with Brand on mobile) */}
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              1. Select Category
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id || cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 2. Brand (Side by side with Category on mobile) */}
+          <div className="col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              2. Select Brand
+            </label>
+            <div className="relative">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">All Brands</option>
+                {filteredBrands.map((b) => (
+                  <option key={b.id || b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 3. Model */}
+          <div className="col-span-2 md:col-span-1">
+            <label className="block text-[10px] font-semibold uppercase tracking-wider text-white/70 mb-1.5">
+              3. Select Model
+            </label>
+            <div className="relative">
+              <select
+                value={selectedProduct}
+                onChange={(e) => setSelectedProduct(e.target.value)}
+                className="w-full appearance-none bg-white text-[#0f172a] rounded-xl px-3 py-3 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-8"
+              >
+                <option value="">Select Exact Model</option>
+                {filteredProducts.map((p) => (
+                  <option key={p.id || p._id} value={p.id || p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* 4. Submit */}
+          <div className="col-span-2 md:col-span-1">
+            <button
+              type="button"
+              onClick={handleGetEvaluation}
+              className="w-full bg-[#047857] hover:bg-[#065f46] text-white font-semibold py-3 px-5 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
+            >
+              <Search size={15} />
+              <span>Get Evaluation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-3xl p-4 md:p-6 shadow-2xl shadow-emerald-950/5 max-w-4xl mx-auto">

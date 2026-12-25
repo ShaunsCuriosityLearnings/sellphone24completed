@@ -130,29 +130,6 @@ export default async function LocationPage({ params }: Props) {
         ],
         "description": page.coverageDescription,
       },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": `${baseUrl}`,
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Sell Hub",
-            "item": `${baseUrl}/sell`,
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": page.locationName,
-            "item": `${baseUrl}/sell/location/${page.slug}`,
-          },
-        ],
-      },
     ],
   };
 
@@ -178,28 +155,28 @@ export default async function LocationPage({ params }: Props) {
   ];
 
   return (
-    <div className="w-full bg-[#FAF9F6] text-slate-900 min-h-screen">
-      
+    <div className="w-full bg-white text-[#0f172a] min-h-screen">
       {/* LocalBusiness & Breadcrumb Schema */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(locationSchemaGraph) }}
       />
 
-      {/* Top Breadcrumb Navigation */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
-        <SeoBreadcrumb
-          items={[
-            { name: "Sell Hub", url: "/sell" },
-            { name: "Dubai Pickup Areas", url: "/sell#locations" },
-            { name: page.locationName, url: `/sell/location/${page.slug}` },
-          ]}
-        />
+      {/* Top Breadcrumb Navigation inside Dark Green Hero Band */}
+      <div className="w-full bg-[#052e22] text-white/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-1 [&_nav]:text-white/75 [&_a]:text-white/80 [&_a:hover]:text-[#6ee7b7] [&_span]:text-white">
+          <SeoBreadcrumb
+            variant="location"
+            items={[
+              { name: "Sell Hub", url: "/sell" },
+              { name: "Dubai Pickup Areas", url: "/sell#locations" },
+              { name: page.locationName, url: `/sell/location/${page.slug}` },
+            ]}
+          />
+        </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 1. HERO SECTION (ORGANIC SCULPTED FLUID FRAME + SEGMENTED FLOATING SEARCH)*/}
-      {/* ========================================================================= */}
+      {/* 1 & 2. HERO + SEARCH BAR */}
       <LocationHeroPomaii
         page={page}
         customH1={pageOverride?.customH1}
@@ -210,26 +187,20 @@ export default async function LocationPage({ params }: Props) {
         products={allProducts}
       />
 
-      {/* ========================================================================= */}
-      {/* 2. 4 HORIZONTAL TRUST PILLARS (Matching Pomaii 4 Circular Icons)           */}
-      {/* ========================================================================= */}
+      {/* 3. FOUR SERVICE POINTS */}
       <LocationTrustBar
         locationName={page.locationName}
         pickupSpeed={page.pickupSpeed}
       />
 
-      {/* ========================================================================= */}
-      {/* 3. POPULAR PRODUCTS IN THIS LOCATION (4 Tall Destination-Style Cards)      */}
-      {/* ========================================================================= */}
+      {/* 4. POPULAR TRADE-INS */}
       <LocationPopularDevices
         locationName={page.locationName}
         products={displayProducts}
         categories={allCategories}
       />
 
-      {/* ========================================================================= */}
-      {/* 4. OUR SERVICES SECTION (Requested by User: Services & Products next)     */}
-      {/* ========================================================================= */}
+      {/* 5. DOORSTEP SERVICES CARDS + ALL SERVICES DIRECTORY */}
       <LocationServicesSection
         locationName={page.locationName}
         pickupSpeed={page.pickupSpeed}
@@ -238,44 +209,30 @@ export default async function LocationPage({ params }: Props) {
         products={allProducts}
       />
 
-      {/* ========================================================================= */}
-      {/* 5. LOCAL GUIDES & TRADE-IN STORIES (Warm Cream Container Card)            */}
-      {/* ========================================================================= */}
-      <LocationGuidesModule
-        locationName={page.locationName}
-      />
+      {/* 6. STORIES AND GUIDES */}
+      <LocationGuidesModule locationName={page.locationName} />
 
-      {/* ========================================================================= */}
-      {/* 6. PANORAMIC DUBAI SKYLINE CTA BANNER (Matching 'Next Adventure Starts')  */}
-      {/* ========================================================================= */}
+      {/* 7. CASH PAYOUT BANNER + 4 NUMBERS */}
       <LocationPanoramicCta
         locationName={page.locationName}
         pickupSpeed={page.pickupSpeed}
       />
-
-      {/* ========================================================================= */}
-      {/* 7. BOTTOM PROOF STATS ROW (10,000+ Happy Sellers, 4.9 Rating, 24/7 Support)*/}
-      {/* ========================================================================= */}
       <LocationProofStats
         locationName={page.locationName}
         pickupSpeed={page.pickupSpeed}
       />
 
-      {/* ========================================================================= */}
-      {/* 8. LOCAL COURIER COVERAGE, LANDMARKS & REVIEWS                            */}
-      {/* ========================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* Coverage Overview */}
-          <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xs space-y-5">
+      {/* 8, 9, 10, 11. HOW COLLECTION WORKS, REVIEWS, FAQS, TRADE-IN NETWORK */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
+        {/* 8. How Collection Works & 100% Doorstep Coverage */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#047857] uppercase tracking-wider">
                 <Navigation size={13} />
                 <span>Hyper-Local Logistics</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#0f172a] tracking-tight">
                 How Collection Works in {page.locationName}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
@@ -283,69 +240,64 @@ export default async function LocationPage({ params }: Props) {
               </p>
             </div>
 
-            {/* Key Landmarks */}
-            <div className="space-y-2.5">
-              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="space-y-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Popular Pickup Landmarks in {page.locationName}
-              </h4>
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {page.keyLandmarks.map((lm, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:border-emerald-400 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700"
                   >
-                    📍 {lm}
+                    <MapPin size={12} className="text-[#047857] shrink-0" />
+                    <span>{lm}</span>
                   </span>
                 ))}
               </div>
             </div>
 
-            {/* Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {page.serviceHighlights.map((hl, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+                <div key={i} className="flex items-center gap-2 text-xs text-slate-700 font-medium">
+                  <CheckCircle2 size={15} className="text-[#047857] shrink-0" />
                   <span>{hl}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Neighborhoods Served Card */}
-          <div className="lg:col-span-5 bg-slate-950 text-white rounded-3xl p-6 sm:p-9 space-y-4 border border-slate-800 shadow-xl">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 uppercase tracking-wider">
+          <div className="lg:col-span-5 bg-[#052e22] text-white rounded-2xl p-6 sm:p-8 space-y-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6ee7b7] uppercase tracking-wider">
               <Building size={13} />
               <span>Full Area Coverage</span>
             </div>
-            <h3 className="text-xl font-bold tracking-tight">100% Doorstep Coverage</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <h3 className="text-lg sm:text-xl font-bold tracking-tight">100% Doorstep Coverage</h3>
+            <p className="text-xs text-white/75 leading-relaxed">
               Immediate courier dispatch to residential towers, gated communities, and corporate offices across {page.locationName}:
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {page.neighborhoodsServed.map((nh, i) => (
                 <span
                   key={i}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-emerald-300 font-semibold"
+                  className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs text-[#6ee7b7] font-medium"
                 >
                   {nh}
                 </span>
               ))}
             </div>
           </div>
+        </section>
 
-        </div>
-
-        {/* Customer Reviews in this Location */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xs space-y-6">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <div className="flex items-center justify-center gap-1 text-amber-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} size={16} fill="currentColor" />
-              ))}
+        {/* 9. Customer Reviews (Text ratings, no star symbols) */}
+        <section className="space-y-6">
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#047857]">
+              {page.locationName}
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0f172a]">
               Verified Feedback from {page.locationName} Sellers
-            </h3>
+            </h2>
             <p className="text-xs text-slate-500">
               Recent verified doorstep buyback transactions completed in this neighborhood.
             </p>
@@ -355,38 +307,39 @@ export default async function LocationPage({ params }: Props) {
             {localReviews.map((rev, idx) => (
               <div
                 key={idx}
-                className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 flex flex-col justify-between"
+                className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3 flex flex-col justify-between"
               >
-                <p className="text-xs text-slate-700 leading-relaxed italic">
-                  &ldquo;{rev.quote}&rdquo;
-                </p>
-                <div className="flex items-center justify-between border-t border-slate-200/60 pt-3">
-                  <div>
-                    <h4 className="font-extrabold text-slate-900 text-xs">{rev.name}</h4>
-                    <p className="text-[10px] text-slate-400">{rev.location}</p>
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#047857]">
+                    Rated {rev.rating} out of 5
                   </div>
-                  <div className="flex items-center gap-0.5 text-amber-400">
-                    {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} size={11} fill="currentColor" />
-                    ))}
-                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    &ldquo;{rev.quote}&rdquo;
+                  </p>
+                </div>
+                <div className="border-t border-slate-200/70 pt-3">
+                  <h3 className="font-bold text-[#0f172a] text-xs">{rev.name}</h3>
+                  <p className="text-[11px] text-slate-500">{rev.location}</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* SEO FAQ Section with JSON-LD Schema */}
-        <SeoFaqSection faqs={page.faqs} title={`Frequently Asked Questions: Sell Phone in ${page.locationName}`} />
+        {/* 10. FAQs */}
+        <SeoFaqSection
+          variant="location"
+          faqs={page.faqs}
+          title={`Frequently Asked Questions: Sell Phone in ${page.locationName}`}
+        />
 
-        {/* Inter-linking Network */}
+        {/* 11. Trade-in Network Links */}
         <SeoInternalLinks
+          variant="location"
           currentSlug={page.slug}
           selectedLocations={page.relatedLocations}
         />
-
-      </section>
-
+      </div>
     </div>
   );
 }

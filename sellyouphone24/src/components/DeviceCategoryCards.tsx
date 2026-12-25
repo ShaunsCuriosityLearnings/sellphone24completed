@@ -93,13 +93,69 @@ interface Props {
   currentCategory?: string;
   title?: string;
   subtitle?: string;
+  variant?: "default" | "product";
 }
 
 export default function DeviceCategoryCards({
   currentCategory,
   title = "Explore More Device Categories We Buy",
   subtitle = "Instant competitive cash valuations, free 3-hour doorstep collection, and certified military-grade data wipe across Dubai & UAE.",
+  variant = "default",
 }: Props) {
+  if (variant === "product") {
+    return (
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-bold text-[#0f172a]">
+            {title}
+          </h2>
+          <Link
+            href="/services"
+            className="text-xs font-semibold text-[#047857] hover:underline shrink-0"
+          >
+            View All Categories
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {CATEGORIES.map((cat) => {
+            const IconComponent = cat.icon;
+            const isCurrent = currentCategory?.toLowerCase() === cat.slug.toLowerCase();
+            return (
+              <Link
+                key={cat.title}
+                href={`/services/${cat.slug}`}
+                className={`group rounded-2xl border bg-white p-3.5 sm:p-4 flex items-center justify-between gap-3 transition hover:border-[#047857] ${
+                  isCurrent ? "border-[#047857]" : "border-slate-200"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center shrink-0">
+                    <IconComponent size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-[#0f172a] truncate">
+                      {cat.title}
+                    </div>
+                    <div className="text-[10px] sm:text-xs text-slate-500 truncate">
+                      {cat.badge} · 3-Hr Pickup
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right shrink-0 hidden sm:block">
+                  <div className="text-[10px] text-slate-400">Up to</div>
+                  <div className="text-xs font-bold text-[#047857]">
+                    {cat.priceNote.replace("Up to ", "")}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-8 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-100 pb-4">

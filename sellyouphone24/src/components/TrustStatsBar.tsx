@@ -1,6 +1,122 @@
-import { ShieldCheck, Truck, Award, Calendar, PhoneCall, CheckCircle2 } from "lucide-react";
+"use client";
 
-export default function TrustStatsBar() {
+import { useEffect, useRef, useState } from "react";
+import { ShieldCheck, Truck, Award, Calendar, PhoneCall } from "lucide-react";
+
+const TRUST_ITEMS = [
+  { icon: PhoneCall, title: "25,000+", desc: "Phones Purchased" },
+  { icon: Calendar, title: "Since 2014", desc: "10+ Years Trust" },
+  { icon: Award, title: "They've Survived", desc: "Built on Reliability" },
+  { icon: ShieldCheck, title: "Licensed UAE", desc: "Official Business" },
+  { icon: Truck, title: "Free Doorstep Pickup", desc: "Across Dubai & UAE" },
+];
+
+export default function TrustStatsBar({ variant = "default" }: { variant?: "default" | "service" | "hub" }) {
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if ((variant !== "service" && variant !== "hub") || paused) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = setInterval(() => {
+      const el = marqueeRef.current;
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: 170, behavior: "smooth" });
+      }
+    }, 2600);
+    return () => clearInterval(timer);
+  }, [variant, paused]);
+
+  if (variant === "hub") {
+    return (
+      <section className="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-5">
+        <div
+          ref={marqueeRef}
+          onTouchStart={() => setPaused(true)}
+          onTouchEnd={() => setPaused(false)}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          className="md:hidden flex overflow-x-auto snap-x snap-mandatory gap-3 no-scrollbar"
+        >
+          {TRUST_ITEMS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={idx}
+                className="w-[46%] min-w-[155px] shrink-0 snap-start bg-white border border-slate-200 rounded-xl p-3 text-center flex flex-col items-center justify-center space-y-1"
+              >
+                <Icon size={17} className="text-[#047857]" />
+                <div className="text-sm font-bold text-[#0f172a]">{item.title}</div>
+                <div className="text-[11px] text-slate-500">{item.desc}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:grid md:grid-cols-5 gap-4 text-center divide-x divide-slate-200 items-center">
+          {TRUST_ITEMS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div key={idx} className="flex flex-col items-center justify-center px-2 py-1">
+                <Icon size={18} className="text-[#047857] mb-1" />
+                <div className="text-base font-bold text-[#0f172a]">{item.title}</div>
+                <div className="text-xs text-slate-500">{item.desc}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === "service") {
+    return (
+      <section className="bg-[#052e22] text-white rounded-2xl p-4 sm:p-6">
+        {/* Mobile Auto-Scrolling Strip (pauses on touch, respects reduced motion) */}
+        <div
+          ref={marqueeRef}
+          onTouchStart={() => setPaused(true)}
+          onTouchEnd={() => setPaused(false)}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          className="md:hidden flex overflow-x-auto snap-x snap-mandatory gap-3 no-scrollbar"
+        >
+          {TRUST_ITEMS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={idx}
+                className="w-[46%] min-w-[155px] shrink-0 snap-start bg-white/5 border border-white/10 rounded-xl p-3.5 text-center flex flex-col items-center justify-center space-y-1"
+              >
+                <Icon size={18} className="text-[#6ee7b7] mb-0.5" />
+                <div className="text-sm font-bold text-white">{item.title}</div>
+                <div className="text-[11px] text-white/70">{item.desc}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop 5-Column Grid */}
+        <div className="hidden md:grid md:grid-cols-5 gap-4 text-center divide-x divide-white/10 items-center">
+          {TRUST_ITEMS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div key={idx} className="flex flex-col items-center justify-center px-2 py-1">
+                <Icon size={18} className="text-[#6ee7b7] mb-1.5" />
+                <div className="text-lg font-bold text-white">{item.title}</div>
+                <div className="text-xs text-white/70 mt-0.5">{item.desc}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="bg-slate-900 text-white rounded-2xl sm:rounded-3xl p-3 sm:p-7 shadow-md my-2 sm:my-6 border border-slate-800 relative overflow-hidden">
       
